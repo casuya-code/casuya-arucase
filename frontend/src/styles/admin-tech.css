@@ -1869,4 +1869,405 @@
 .admin-layout .admin-main-content .news-page .excel-table tbody td:nth-child(3) {
   min-width: 240px;
 }
+
+/* ----------------------------------------------------------------------------
+   15. Landing / selection pages: full-width grids and spacious form cards
+   ----------------------------------------------------------------------------
+   Registration, Photos, Parishes, Subjects, Score Entry, Marks Config,
+   Teachers, Analytics and Comments all render FORM / year / stream / term
+   choice cards. Their legacy stylesheets centred everything in an 800-960px
+   column, leaving empty space on desktop and squeezing the cards. These rules
+   let the grids fill the admin content area and keep the flat tech language.
+   -------------------------------------------------------------------------- */
+
+/* Page containers: drop grey canvas, viewport height and outer padding */
+.admin-layout .admin-main-content :is(
+  .registration-page-container,
+  .photo-page-container,
+  .parish-page-container,
+  .subjects-page-container,
+  .individual-score-page-container,
+  .year-selection-page-container,
+  .stream-selection-page-container,
+  .action-selection-page-container,
+  .parish-year-selection-page-container,
+  .parish-stream-selection-page-container,
+  .photo-year-selection-page-container,
+  .photo-stream-selection-page-container,
+  .subjects-year-selection-page-container,
+  .subjects-stream-selection-page-container,
+  .score-entry-year-selection-page-container,
+  .score-entry-stream-selection-page-container,
+  .score-entry-subject-selection-page-container,
+  .score-entry-month-selection-page-container,
+  .marks-config-term-selection-page-container,
+  .marks-config-page,
+  .teachers-page,
+  .an-page,
+  .comments-landing-page
+) {
+  background: transparent !important;
+  background-image: none !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Shared wrappers / shells / legacy card containers -> transparent full width */
+.admin-layout .admin-main-content :is(
+  .registration-card,
+  .photo-card,
+  .subjects-card,
+  .individual-score-card,
+  .year-selection-card,
+  .stream-selection-card,
+  .action-selection-card,
+  .parish-year-selection-card,
+  .parish-stream-selection-card,
+  .photo-year-selection-card,
+  .photo-stream-selection-card,
+  .subjects-year-selection-card,
+  .subjects-stream-selection-card,
+  .score-entry-year-selection-card,
+  .score-entry-stream-selection-card,
+  .score-entry-subject-selection-card,
+  .score-entry-month-selection-card,
+  .marks-config-shell,
+  .teachers-shell,
+  .an-shell,
+  .comments-landing-shell,
+  .marks-config-term-selection-page-container .excel-card
+) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Let the page header keep a consistent gap when it is rendered in a shell */
+.admin-layout .admin-main-content :is(
+  .marks-config-shell,
+  .teachers-shell,
+  .an-shell,
+  .comments-landing-shell
+) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: clamp(0.9rem, 2vw, 1.25rem) !important;
+}
+
+/* Inner card bodies should not paint a second surface */
+.admin-layout .admin-main-content :is(
+  .registration-card,
+  .photo-card,
+  .subjects-card,
+  .individual-score-card,
+  .year-selection-card,
+  .stream-selection-card,
+  .action-selection-card,
+  .parish-year-selection-card,
+  .parish-stream-selection-card,
+  .photo-year-selection-card,
+  .photo-stream-selection-card,
+  .subjects-year-selection-card,
+  .subjects-stream-selection-card,
+  .score-entry-year-selection-card,
+  .score-entry-stream-selection-card,
+  .score-entry-subject-selection-card,
+  .score-entry-month-selection-card
+) :is([class$='-card-body'], [class$='-card-header']) {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+
+/* --- Grid layouts -------------------------------------------------------- */
+
+/* Six-form grids: 3 columns on desktop, 2 on tablet, 1 on phones */
+.admin-layout .admin-main-content :is(
+  .registration-grid,
+  .photo-grid,
+  .subjects-grid,
+  .individual-score-grid,
+  .marks-config-grid,
+  .teachers-grid,
+  .an-grid,
+  .comments-grid
+) {
+  display: grid !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  gap: clamp(0.9rem, 2vw, 1.5rem) !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+/* Year pickers: fill the row with as many comfortable cards as fit */
+.admin-layout .admin-main-content :is(
+  .year-selection-grid,
+  .parish-year-selection-grid,
+  .photo-year-selection-grid,
+  .subjects-year-selection-grid,
+  .score-entry-year-selection-page-container .year-selection-grid
+) {
+  display: grid !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 0 1.25rem !important;
+  gap: clamp(0.9rem, 2vw, 1.5rem) !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)) !important;
+}
+
+/* Stream / term pickers: 3 across, or a single full-width row when 1-2 only */
+.admin-layout .admin-main-content :is(
+  .stream-selection-grid,
+  .parish-stream-selection-grid,
+  .photo-stream-selection-grid,
+  .subjects-stream-selection-grid,
+  .score-entry-stream-selection-page-container .stream-selection-grid,
+  .term-selection-grid
+) {
+  display: grid !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 0 1.25rem !important;
+  gap: clamp(0.9rem, 2vw, 1.5rem) !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .stream-selection-grid,
+  .parish-stream-selection-grid,
+  .photo-stream-selection-grid,
+  .subjects-stream-selection-grid,
+  .score-entry-stream-selection-page-container .stream-selection-grid,
+  .term-selection-grid
+):not(:has(> :nth-child(3))) {
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .score-entry-month-selection-page-container .stats-grid,
+  .score-entry-subject-selection-page-container .stats-grid
+) {
+  display: grid !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 0 1.25rem !important;
+  gap: clamp(0.9rem, 2vw, 1.5rem) !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)) !important;
+}
+
+/* --- Card tiles ---------------------------------------------------------- */
+
+.admin-layout .admin-main-content :is(
+  [class$='-selection-card-item'],
+  .action-selection-card-item,
+  .registration-form-card,
+  .photo-form-card,
+  .subjects-form-card,
+  .individual-score-form-card,
+  .marks-config-form-card,
+  .teachers-form-card,
+  .an-card,
+  .comments-form-card,
+  .term-selection-card-item,
+  .score-entry-month-selection-page-container .stat-card,
+  .score-entry-subject-selection-page-container .stat-card
+) {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: clamp(132px, 15vw, 200px) !important;
+  box-sizing: border-box !important;
+  padding: clamp(1.25rem, 2.6vw, 2.25rem) clamp(1rem, 2vw, 1.75rem) !important;
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  color: var(--at-ink) !important;
+  transform: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+
+.admin-layout .admin-main-content :is(
+  [class$='-selection-card-item'],
+  .action-selection-card-item,
+  .registration-form-card,
+  .photo-form-card,
+  .subjects-form-card,
+  .individual-score-form-card,
+  .marks-config-form-card,
+  .teachers-form-card,
+  .an-card,
+  .comments-form-card,
+  .term-selection-card-item,
+  .score-entry-month-selection-page-container .stat-card,
+  .score-entry-subject-selection-page-container .stat-card
+):hover {
+  background: var(--at-cyan-soft) !important;
+  border-color: var(--at-cyan-deep) !important;
+  color: var(--at-ink) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .term-selection-card-item.form-vvi-term-disabled {
+  background: var(--at-surface-alt) !important;
+  border-color: var(--at-line) !important;
+  opacity: 0.65;
+}
+
+/* --- Typography ---------------------------------------------------------- */
+
+.admin-layout .admin-main-content :is(
+  .registration-form-number,
+  .photo-form-number,
+  .subjects-form-number,
+  .year-selection-number,
+  .parish-year-selection-number,
+  .photo-year-selection-number,
+  .subjects-year-selection-number,
+  .stream-selection-name,
+  .parish-stream-selection-name,
+  .photo-stream-selection-name,
+  .subjects-stream-selection-name,
+  .term-selection-name,
+  .marks-config-form-label,
+  .teachers-form-label,
+  .comments-form-content h3,
+  .an-card-label,
+  .action-selection-title
+) {
+  margin: 0 !important;
+  font-size: clamp(1.2rem, 2.2vw, 1.75rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--at-ink) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .registration-form-label,
+  .photo-form-label,
+  .subjects-form-label,
+  .year-selection-label,
+  .parish-year-selection-label,
+  .photo-year-selection-label,
+  .subjects-year-selection-label,
+  .stream-selection-code,
+  .parish-stream-selection-code,
+  .photo-stream-selection-code,
+  .subjects-stream-selection-code,
+  .parish-stream-selection-subtitle,
+  .marks-config-form-desc,
+  .teachers-form-desc,
+  .an-card-badge,
+  .comments-form-content p,
+  .action-selection-description
+) {
+  margin: 0 !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: clamp(0.64rem, 0.95vw, 0.76rem) !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: var(--at-muted) !important;
+  overflow-wrap: anywhere !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .year-selection-card-item[data-current-year='true'],
+  .parish-year-selection-card-item[data-current-year='true'],
+  .photo-year-selection-card-item[data-current-year='true'],
+  .subjects-year-selection-card-item[data-current-year='true']
+) {
+  border-color: var(--at-cyan-deep) !important;
+  background: var(--at-cyan-soft) !important;
+}
+
+/* Flat panels inside the selection pages */
+.admin-layout .admin-main-content .photo-stream-selection-download-section {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+/* Empty / no-access states */
+.admin-layout .admin-main-content :is(
+  .registration-empty,
+  .year-selection-empty,
+  .stream-selection-empty,
+  .parish-year-selection-empty,
+  .parish-stream-selection-empty,
+  .photo-year-selection-empty,
+  .photo-stream-selection-empty,
+  .subjects-year-selection-empty,
+  .subjects-stream-selection-empty,
+  .score-entry-year-selection-empty,
+  .score-entry-stream-selection-empty,
+  .score-entry-subject-selection-empty,
+  .score-entry-month-selection-empty
+) {
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  color: var(--at-muted) !important;
+  padding: 1.5rem !important;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+}
+
+@media (max-width: 900px) {
+  .admin-layout .admin-main-content :is(
+    .registration-grid,
+    .photo-grid,
+    .subjects-grid,
+    .individual-score-grid,
+    .marks-config-grid,
+    .teachers-grid,
+    .an-grid,
+    .comments-grid,
+    .stream-selection-grid,
+    .parish-stream-selection-grid,
+    .photo-stream-selection-grid,
+    .subjects-stream-selection-grid,
+    .score-entry-stream-selection-page-container .stream-selection-grid,
+    .term-selection-grid
+  ) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-layout .admin-main-content :is(
+    .registration-grid,
+    .photo-grid,
+    .subjects-grid,
+    .individual-score-grid,
+    .marks-config-grid,
+    .teachers-grid,
+    .an-grid,
+    .comments-grid,
+    .stream-selection-grid,
+    .parish-stream-selection-grid,
+    .photo-stream-selection-grid,
+    .subjects-stream-selection-grid,
+    .score-entry-stream-selection-page-container .stream-selection-grid,
+    .term-selection-grid
+  ) {
+    grid-template-columns: 1fr !important;
+  }
+}
 } /* end @media screen */
