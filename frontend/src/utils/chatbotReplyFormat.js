@@ -6,7 +6,14 @@ export function stripMarkdownForChat(text) {
   let s = String(text);
 
   // [label](url) → label
-  s = s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  // Keep the URL visible so the chat bubble can linkify it.
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
+    const cleanUrl = String(url || '').trim();
+    const cleanLabel = String(label || '').trim();
+    if (!cleanUrl) return cleanLabel;
+    if (!cleanLabel || cleanLabel === cleanUrl) return cleanUrl;
+    return `${cleanLabel} (${cleanUrl})`;
+  });
   // **bold** / __bold__
   s = s.replace(/\*\*([^*]+)\*\*/g, '$1');
   s = s.replace(/__([^_]+)__/g, '$1');

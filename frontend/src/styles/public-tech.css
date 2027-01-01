@@ -1,0 +1,2096 @@
+/* ============================================================================
+   PUBLIC PAGES — TECH UI
+   ----------------------------------------------------------------------------
+   Flat, engineered skin for every public page except the homepage.
+   • Space Grotesk for UI/headings, JetBrains Mono for labels/metadata
+   • Ink-navy + cyan/teal palette on crisp light bands
+   • 1px borders, 4–6px radii, no elevation shadows, no hover lifts
+   • Buttons are flat fills or outlines — no gradients, sheen, translateY/scale
+   Scoped to `.public-layout--tech` (content) and `body.public-tech-page`
+   (header/footer/chat launcher) so the homepage and admin app are untouched.
+   ========================================================================== */
+
+.public-layout.public-layout--tech {
+  --pt-font-display: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --pt-font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --pt-ink: #0a1524;
+  --pt-ink-2: #101d30;
+  --pt-ink-3: #16263c;
+  --pt-body: #35455a;
+  --pt-muted: #5d6f84;
+  --pt-line: #dbe3ec;
+  --pt-line-soft: #e8edf3;
+  --pt-line-strong: #b9c6d4;
+  --pt-surface: #ffffff;
+  --pt-surface-alt: #f3f6fa;
+  --pt-surface-alt-2: #eaf0f6;
+  --pt-cyan: #22d3ee;
+  --pt-cyan-bright: #67e8f9;
+  --pt-cyan-deep: #0e7490;
+  --pt-cyan-ink: #083344;
+  --pt-cyan-soft: #e6f6fa;
+  --pt-teal: #0d9488;
+  --pt-emerald: #10b981;
+  --pt-amber: #d97706;
+  --pt-rose: #e11d48;
+
+  /* Flatten the public refresh tokens inside this wrapper */
+  --public-radius-sm: 4px;
+  --public-radius: 6px;
+  --public-radius-lg: 6px;
+  --public-radius-pill: 4px;
+  --public-surface-radius: 6px;
+  --public-surface-radius-lg: 6px;
+  --public-surface-radius-icon: 4px;
+  --public-shadow-1: none;
+  --public-shadow-2: none;
+  --public-shadow-hero: none;
+  --public-card-border-color: var(--pt-line);
+  --public-card-border: 1px solid var(--pt-line);
+  --public-card-shadow: none;
+  --public-card-shadow-hover: none;
+  --public-hairline: var(--pt-line-soft);
+  --public-surface-tier-1: var(--pt-surface-alt);
+  --public-surface-tier-2: var(--pt-surface-alt-2);
+  --public-surface-tier-3: var(--pt-surface);
+  --public-brand-900: var(--pt-ink);
+  --public-brand-800: var(--pt-ink-2);
+  --public-brand-700: var(--pt-ink-3);
+  --public-brand: var(--pt-cyan-deep);
+  --public-brand-light: var(--pt-cyan);
+  --public-gold: var(--pt-cyan-deep);
+  --public-gold-light: var(--pt-cyan-bright);
+
+  font-family: var(--pt-font-display);
+  color: var(--pt-body);
+}
+
+.public-layout--tech #public-main-content {
+  background: var(--pt-surface-alt);
+  color: var(--pt-body);
+  font-family: var(--pt-font-display);
+}
+
+.public-layout--tech #public-main-content ::selection {
+  background: rgba(34, 211, 238, 0.28);
+  color: var(--pt-ink);
+}
+
+.public-layout--tech #public-main-content *:focus-visible {
+  outline: 2px solid var(--pt-cyan-deep);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ============================================================================
+   1. Page canvas, typography
+   ========================================================================== */
+
+.public-layout--tech #public-main-content [class$='-page-static'],
+.public-layout--tech #public-main-content .public-immersive-shell,
+.public-layout--tech #public-main-content .necta-results {
+  background-color: var(--pt-surface-alt) !important;
+  background-image: none !important;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static__inner'] {
+  max-width: 1240px;
+  width: 100%;
+  padding-left: clamp(1rem, 3vw, 1.75rem);
+  padding-right: clamp(1rem, 3vw, 1.75rem);
+}
+
+.public-layout--tech #public-main-content h1,
+.public-layout--tech #public-main-content h2,
+.public-layout--tech #public-main-content h3,
+.public-layout--tech #public-main-content h4,
+.public-layout--tech #public-main-content h5,
+.public-layout--tech #public-main-content h6 {
+  font-family: var(--pt-font-display) !important;
+  color: var(--pt-ink);
+  letter-spacing: -0.02em;
+  text-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content p,
+.public-layout--tech #public-main-content li {
+  font-family: var(--pt-font-display);
+}
+
+.public-layout--tech #public-main-content a {
+  color: var(--pt-cyan-deep);
+}
+
+.public-layout--tech #public-main-content a:hover {
+  color: var(--pt-cyan-ink);
+}
+
+.public-layout--tech #public-main-content [class*='__eyebrow'],
+.public-layout--tech #public-main-content .g-hero__eyebrow,
+.public-layout--tech #public-main-content .necta-hero__eyebrow,
+.public-layout--tech #public-main-content .public-cms-hero__eyebrow {
+  font-family: var(--pt-font-mono) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase;
+  color: var(--pt-cyan-bright) !important;
+  opacity: 1 !important;
+}
+
+/* ============================================================================
+   2. Page heroes — flat ink slabs with cyan top rule
+   ========================================================================== */
+
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero']:not([class*='-surface']),
+.public-layout--tech #public-main-content .public-cms-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  text-align: left;
+  margin: 0;
+  padding: clamp(1.4rem, 3.4vw, 2.4rem) clamp(1.25rem, 3.6vw, 2.25rem);
+  color: #e2e8f0;
+  border: 1px solid #1b2c43 !important;
+  border-top: 2px solid var(--pt-cyan) !important;
+  border-radius: 6px !important;
+  background-color: var(--pt-ink) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero']:not([class*='-surface'])::before,
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero']:not([class*='-surface'])::after,
+.public-layout--tech #public-main-content .public-cms-hero::before,
+.public-layout--tech #public-main-content .public-cms-hero::after {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero']:not([class*='-surface']) > *,
+.public-layout--tech #public-main-content .public-cms-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero'] [class*='__title'],
+.public-layout--tech #public-main-content .public-cms-hero__title,
+.public-layout--tech #public-main-content .public-cms-hero__title--with-icon {
+  color: #ffffff !important;
+  font-family: var(--pt-font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.15 !important;
+  text-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero'] [class*='__title'] i,
+.public-layout--tech #public-main-content .public-cms-hero__title i {
+  color: var(--pt-cyan-bright) !important;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero'] [class*='__lead'],
+.public-layout--tech #public-main-content .public-cms-hero__lead {
+  color: #a9bdd2 !important;
+  font-weight: 400 !important;
+  margin-left: 0;
+  margin-right: 0;
+  max-width: 62ch;
+  text-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .public-cms-hero__inner {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  text-align: left;
+  gap: 1rem 1.5rem;
+}
+
+.public-layout--tech #public-main-content .public-cms-hero__text {
+  flex: 1 1 18rem;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero'] [class*='__actions'],
+.public-layout--tech #public-main-content .public-cms-hero__cta {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.6rem;
+}
+
+/* Hero buttons — flat cyan primary, outlined secondary */
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero'] [class*='__btn'],
+.public-layout--tech #public-main-content .public-cms-hero .public-cms-hero__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.6rem 1.15rem;
+  border: 1px solid #2c4a66 !important;
+  border-radius: 4px !important;
+  background: #0d1c2e !important;
+  color: #e6f0fa !important;
+  font-family: var(--pt-font-display) !important;
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero'] [class*='__btn']:hover,
+.public-layout--tech #public-main-content .public-cms-hero .public-cms-hero__btn:hover {
+  background: #16283d !important;
+  border-color: var(--pt-cyan-bright) !important;
+  color: #ffffff !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero'] [class*='__btn--primary'],
+.public-layout--tech #public-main-content .public-cms-hero .public-cms-hero__btn--primary {
+  background: var(--pt-cyan) !important;
+  border-color: var(--pt-cyan) !important;
+  color: #04121c !important;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero'] [class*='__btn--primary']:hover,
+.public-layout--tech #public-main-content .public-cms-hero .public-cms-hero__btn--primary:hover {
+  background: var(--pt-cyan-bright) !important;
+  border-color: var(--pt-cyan-bright) !important;
+  color: #04121c !important;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero'] [class*='__btn--whatsapp'],
+.public-layout--tech #public-main-content .public-cms-hero .public-cms-hero__btn--whatsapp {
+  background: rgba(37, 211, 102, 0.12) !important;
+  border-color: rgba(37, 211, 102, 0.5) !important;
+  color: #d9ffe9 !important;
+}
+
+/* ============================================================================
+   3. Cards / surfaces
+   ========================================================================== */
+
+.public-layout--tech #public-main-content :is(
+    .content-card,
+    .public-cms-card,
+    [class$='-intro-card'],
+    [class$='-card-static'],
+    [class$='-requirements'],
+    [class$='-steps-section'],
+    [class$='-dates'],
+    [class$='-support-section'],
+    [class$='-dev-card'],
+    [class$='-schedule'],
+    [class$='-values-section'],
+    [class$='-patron-card'],
+    [class$='-annual'],
+    [class$='-extra'],
+    .ann-surface,
+    .ann-card,
+    .g-surface,
+    .gallery-surface,
+    .gallery-item-card,
+    .contact-card,
+    .c-hero,
+    .c-intro-card,
+    .staff-surface,
+    .staff-profile-card,
+    .staff-section-card,
+    .admissions-apply-card,
+    .admissions-apply-panel,
+    .admissions-apply-form-card,
+    .admissions-apply-sidebar-card,
+    .admissions-step-card,
+    .admissions-contact,
+    .admissions-requirements,
+    .admissions-steps-section,
+    .admissions-dates,
+    .policy-surface,
+    .student-report-surface,
+    .student-report-card,
+    .student-report-page-header,
+    .necta-card,
+    .necta-stat-card,
+    .sr-section,
+    .sr-card-static
+  ) {
+  background: var(--pt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--pt-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease !important;
+}
+
+.public-layout--tech #public-main-content :is(
+    .content-card,
+    .public-cms-card,
+    [class$='-intro-card'],
+    [class$='-card-static'],
+    [class$='-requirements'],
+    [class$='-steps-section'],
+    [class$='-dates'],
+    [class$='-support-section'],
+    [class$='-dev-card'],
+    [class$='-schedule'],
+    [class$='-values-section'],
+    [class$='-patron-card'],
+    [class$='-annual'],
+    [class$='-extra'],
+    .ann-surface,
+    .ann-card,
+    .g-surface,
+    .gallery-surface,
+    .gallery-item-card,
+    .contact-card,
+    .staff-surface,
+    .staff-profile-card,
+    .admissions-apply-card,
+    .admissions-apply-panel,
+    .admissions-apply-form-card,
+    .admissions-apply-sidebar-card,
+    .admissions-step-card,
+    .necta-card,
+    .sr-section,
+    .sr-card-static
+  ):hover {
+  transform: none !important;
+  box-shadow: none !important;
+  border-color: var(--pt-line-strong) !important;
+}
+
+/* Section headings with flat cyan rule instead of gold */
+.public-layout--tech #public-main-content [class$='-page-static'] :is(
+    [class$='-section__title'],
+    [class$='-requirements__title'],
+    [class$='-steps-section__title'],
+    [class$='-dates__title'],
+    [class$='-annual__title'],
+    [class$='-extra__title'],
+    [class$='-schedule__title']
+  ) {
+  position: relative;
+  padding-bottom: 0.7rem;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] :is(
+    [class$='-section__title'],
+    [class$='-requirements__title'],
+    [class$='-steps-section__title'],
+    [class$='-dates__title'],
+    [class$='-annual__title'],
+    [class$='-extra__title'],
+    [class$='-schedule__title']
+  )::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 42px;
+  height: 2px;
+  border-radius: 0;
+  background: var(--pt-cyan) !important;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static']
+  :is(.about-values-section__title, .staff-support-section__title, .about-hero__title, .sr-hero__title, .sl-hero__title, .fees-hero__title, .staff-hero__title) {
+  text-align: left;
+}
+
+.public-layout--tech #public-main-content [class$='-page-static'] :is(
+    .about-page-static,
+    .staff-page-static,
+    .fees-page-static,
+    .sl-page-static,
+    .sr-page-static,
+    .gallery-page-static,
+    .contact-page-static,
+    .admissions-page-static
+  ) :is(.about-hero, .staff-hero, .fees-hero, .sl-hero, .sr-hero, .g-hero, .aa-hero, .c-hero) {
+  text-align: left;
+}
+
+/* Icon badges — flat cyan chips */
+.public-layout--tech #public-main-content :is(
+    [class*='-icon-box'],
+    [class*='__icon-box'],
+    [class$='-value-item__icon'],
+    [class$='-patron-card__icon'],
+    [class$='-dev-card__icon'],
+    .contact-card__icon,
+    .contact-detail-item__icon
+  ) {
+  width: 2.6rem;
+  height: 2.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid #b6e3ee !important;
+  border-radius: 4px !important;
+  background: var(--pt-cyan-soft) !important;
+  background-image: none !important;
+  color: var(--pt-cyan-deep) !important;
+  font-size: 1.05rem;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .about-value-item__icon,
+.public-layout--tech #public-main-content .about-patron-card__icon {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* Lists / rows */
+.public-layout--tech #public-main-content :is(
+    [class$='-list'] li,
+    [class$='__list'] li,
+    [class$='-checklist'] li,
+    [class$='-list__item'],
+    [class$='-step-card'],
+    [class$='-date-item'],
+    [class$='-value-item'],
+    [class$='-schedule-item'],
+    [class$='-detail-item']
+  ) {
+  border: 1px solid var(--pt-line-soft) !important;
+  border-radius: 4px !important;
+  background: #f8fafc !important;
+  box-shadow: none !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease !important;
+}
+
+.public-layout--tech #public-main-content :is(
+    [class$='-list'] li,
+    [class$='__list'] li,
+    [class$='-checklist'] li,
+    [class$='-list__item'],
+    [class$='-step-card'],
+    [class$='-date-item'],
+    [class$='-value-item'],
+    [class$='-schedule-item'],
+    [class$='-detail-item']
+  ):hover {
+  background: var(--pt-cyan-soft) !important;
+  border-color: #b6e3ee !important;
+  transform: none !important;
+}
+
+/* ============================================================================
+   4. Buttons (body content)
+   ========================================================================== */
+
+.public-layout--tech #public-main-content :is(
+    button,
+    [role='button'],
+    .primary,
+    .secondary,
+    .aa-hero__btn,
+    .admissions-hero__btn,
+    .sr-hero__btn,
+    .public-cms-hero__btn,
+    .admissions-apply-confirm__btn,
+    .admissions-apply-toolbar__logout,
+    .input-action,
+    .necta-open-btn,
+    .necta-tab,
+    .necta-year-btn,
+    .filter-btn,
+    .gallery-retry-btn,
+    .policy-back-button,
+    .map-button
+  ) {
+  font-family: var(--pt-font-display) !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.public-layout--tech #public-main-content :is(
+    .primary,
+    .aa-hero__btn,
+    .admissions-hero__btn,
+    .admissions-hero__btn--primary,
+    .sr-hero__btn,
+    .sr-hero__btn--primary,
+    .public-cms-hero__btn,
+    .public-cms-hero__btn--primary,
+    .admissions-apply-confirm__btn,
+    .admissions-apply-confirm__btn--primary,
+    .input-action,
+    .necta-open-btn,
+    .gallery-retry-btn,
+    .map-button,
+    .login-button
+  ) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.6rem 1.15rem;
+  border: 1px solid var(--pt-cyan-deep) !important;
+  border-radius: 4px !important;
+  background: var(--pt-cyan-deep) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  font-family: var(--pt-font-display) !important;
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.005em !important;
+  text-transform: none !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+
+.public-layout--tech #public-main-content :is(
+    .primary,
+    .aa-hero__btn,
+    .admissions-hero__btn,
+    .sr-hero__btn,
+    .public-cms-hero__btn,
+    .admissions-apply-confirm__btn,
+    .input-action,
+    .necta-open-btn,
+    .gallery-retry-btn,
+    .map-button,
+    .login-button
+  ):hover:not(:disabled) {
+  background: #0b647a !important;
+  border-color: #0b647a !important;
+  color: #ffffff !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content :is(
+    .secondary,
+    .aa-hero__btn,
+    .admissions-hero__btn--secondary,
+    .sr-hero__btn--secondary,
+    .public-cms-hero__btn--ghost,
+    .public-cms-hero__btn--secondary,
+    .admissions-apply-confirm__btn--secondary,
+    .admissions-apply-toolbar__logout,
+    .policy-back-button,
+    .necta-tab,
+    .necta-year-btn,
+    .filter-btn
+  ) {
+  background: var(--pt-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--pt-line-strong) !important;
+  border-radius: 4px !important;
+  color: var(--pt-ink) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.public-layout--tech #public-main-content :is(
+    .secondary,
+    .aa-hero__btn,
+    .admissions-apply-toolbar__logout,
+    .policy-back-button,
+    .necta-tab,
+    .necta-year-btn,
+    .filter-btn
+  ):hover:not(:disabled) {
+  background: var(--pt-cyan-soft) !important;
+  border-color: var(--pt-cyan) !important;
+  color: var(--pt-cyan-ink) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content :is(.filter-btn.active, .necta-tab.active, .necta-year-btn.active) {
+  background: var(--pt-cyan-deep) !important;
+  border-color: var(--pt-cyan-deep) !important;
+  color: #ffffff !important;
+}
+
+.public-layout--tech #public-main-content .public-cms-hero__btn--whatsapp {
+  background: var(--pt-surface) !important;
+  border-color: #9fd8c8 !important;
+  color: #0f766e !important;
+}
+
+.public-layout--tech #public-main-content .public-cms-hero__btn--whatsapp:hover {
+  background: #e7f8f1 !important;
+  border-color: var(--pt-teal) !important;
+  color: #0b5f58 !important;
+}
+
+.public-layout--tech #public-main-content :is(button, .primary, .login-button):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Button-like form controls inside confirmations */
+.public-layout--tech #public-main-content .admissions-apply-confirm__btn--primary {
+  background: var(--pt-cyan-deep) !important;
+  border-color: var(--pt-cyan-deep) !important;
+  color: #ffffff !important;
+}
+
+.public-layout--tech #public-main-content .admissions-apply-confirm__btn--secondary {
+  background: var(--pt-surface) !important;
+  border-color: var(--pt-line-strong) !important;
+  color: var(--pt-ink) !important;
+}
+
+.public-layout--tech #public-main-content .admissions-apply-toolbar__logout {
+  background: var(--pt-surface) !important;
+  border-color: #f3b6c2 !important;
+  color: #9f1239 !important;
+}
+
+.public-layout--tech #public-main-content .admissions-apply-toolbar__logout:hover {
+  background: #fff1f2 !important;
+  border-color: var(--pt-rose) !important;
+  color: #881337 !important;
+}
+
+.public-layout--tech #public-main-content .admissions-apply-form-section__title {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--pt-line-soft) !important;
+  color: var(--pt-cyan-deep) !important;
+  font-family: var(--pt-font-mono) !important;
+  letter-spacing: 0.08em;
+}
+
+/* ============================================================================
+   5. Forms, inputs, filters
+   ========================================================================== */
+
+.public-layout--tech #public-main-content :is(
+    .form input:not([type='checkbox']):not([type='radio']),
+    .form select,
+    .form textarea,
+    .form-input,
+    .announcement-search,
+    .announcement-year-filter,
+    .admissions-apply-form input,
+    .admissions-apply-form select,
+    .admissions-apply-form textarea,
+    .student-login-page .form-input
+  ) {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--pt-line-strong) !important;
+  border-radius: 4px !important;
+  background: var(--pt-surface) !important;
+  color: var(--pt-ink) !important;
+  font-family: var(--pt-font-display) !important;
+  font-size: 0.95rem;
+  box-shadow: none !important;
+  transition: border-color 0.16s ease !important;
+}
+
+.public-layout--tech #public-main-content .announcement-search,
+.public-layout--tech #public-main-content .announcement-year-filter {
+  padding-left: 2.2rem;
+}
+
+.public-layout--tech #public-main-content :is(
+    .form input:not([type='checkbox']):not([type='radio']),
+    .form select,
+    .form textarea,
+    .form-input,
+    .announcement-search,
+    .announcement-year-filter,
+    .admissions-apply-form input,
+    .admissions-apply-form select,
+    .admissions-apply-form textarea
+  ):focus {
+  outline: 2px solid var(--pt-cyan) !important;
+  outline-offset: 1px;
+  border-color: var(--pt-cyan-deep) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.public-layout--tech #public-main-content .form label,
+.public-layout--tech #public-main-content .form-field label {
+  color: var(--pt-ink);
+  font-family: var(--pt-font-display);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.public-layout--tech #public-main-content .form input[type='checkbox'],
+.public-layout--tech #public-main-content .form input[type='radio'] {
+  accent-color: var(--pt-cyan-deep);
+}
+
+.public-layout--tech #public-main-content .form-required {
+  color: var(--pt-rose);
+}
+
+.public-layout--tech #public-main-content .form-field--error :is(input, select, textarea) {
+  border-color: var(--pt-rose) !important;
+}
+
+.public-layout--tech #public-main-content :is(.field-error, .field-hint) {
+  font-size: 0.82rem;
+}
+
+.public-layout--tech #public-main-content .field-error {
+  color: var(--pt-rose);
+}
+
+.public-layout--tech #public-main-content .field-hint,
+.public-layout--tech #public-main-content :is(.admissions-apply-form__hint, .admissions-apply-eligibility__hint) {
+  color: var(--pt-muted);
+}
+
+.public-layout--tech #public-main-content .input-wrapper {
+  position: relative;
+}
+
+.public-layout--tech #public-main-content .input-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border: 1px solid #b6e3ee !important;
+  border-radius: 4px !important;
+  background: var(--pt-cyan-soft) !important;
+  color: var(--pt-cyan-deep) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.public-layout--tech #public-main-content .admissions-apply-mode-bar {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border: 1px solid var(--pt-line);
+  border-radius: 6px;
+  background: var(--pt-surface);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.public-layout--tech #public-main-content .admissions-apply-mode-bar__btn {
+  width: auto;
+  min-height: 40px;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  color: var(--pt-muted) !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .admissions-apply-mode-bar__btn[aria-selected='true'],
+.public-layout--tech #public-main-content .admissions-apply-mode-bar__btn--active {
+  background: var(--pt-cyan-deep) !important;
+  border-color: var(--pt-cyan-deep) !important;
+  color: #ffffff !important;
+}
+
+/* ============================================================================
+   6. Badges, banners, notices, prose
+   ========================================================================== */
+
+.public-layout--tech #public-main-content :is(
+    .status-badge,
+    .results-chip,
+    .gallery-item-category-badge,
+    .announcement-date,
+    .gallery-date,
+    .necta-hero__code
+  ) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid #b6e3ee !important;
+  border-radius: 4px !important;
+  background: var(--pt-cyan-soft) !important;
+  background-image: none !important;
+  color: var(--pt-cyan-deep) !important;
+  font-family: var(--pt-font-mono) !important;
+  font-size: 0.72rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.03em;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .announcement-date {
+  align-self: flex-start;
+}
+
+.public-layout--tech #public-main-content .status-pending {
+  background: #fff7ed !important;
+  border-color: #f3c99a !important;
+  color: #9a3412 !important;
+}
+
+.public-layout--tech #public-main-content .status-read {
+  background: var(--pt-cyan-soft) !important;
+  border-color: #b6e3ee !important;
+  color: var(--pt-cyan-deep) !important;
+}
+
+.public-layout--tech #public-main-content .status-approved {
+  background: #ecfdf5 !important;
+  border-color: #a7e3cf !important;
+  color: #065f46 !important;
+}
+
+.public-layout--tech #public-main-content .status-rejected {
+  background: #fff1f2 !important;
+  border-color: #f3b6c2 !important;
+  color: #9f1239 !important;
+}
+
+.public-layout--tech #public-main-content :is(
+    .feedback-box,
+    .admissions-apply-success-banner,
+    .admissions-apply-rejected-banner,
+    .admissions-apply-hint,
+    .logged-in-as,
+    .admissions-apply-confirm,
+    .highlight-box,
+    .announcements-notice__text
+  ) {
+  border: 1px solid var(--pt-line) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+
+.public-layout--tech #public-main-content .admissions-apply-success-banner,
+.public-layout--tech #public-main-content .feedback-box--approved {
+  background: #ecfdf5 !important;
+  border-color: #a7e3cf !important;
+  color: #065f46 !important;
+}
+
+.public-layout--tech #public-main-content .admissions-apply-rejected-banner,
+.public-layout--tech #public-main-content .feedback-box--rejected {
+  background: #fff1f2 !important;
+  border-color: #f3b6c2 !important;
+  color: #9f1239 !important;
+}
+
+.public-layout--tech #public-main-content .announcements-notice__text {
+  background: var(--pt-cyan-soft) !important;
+  color: var(--pt-cyan-ink) !important;
+}
+
+.public-layout--tech #public-main-content .announcement-head {
+  border-bottom: 1px solid var(--pt-line-soft) !important;
+  background: transparent;
+}
+
+.public-layout--tech #public-main-content .announcement-content {
+  background: transparent;
+  color: var(--pt-body);
+}
+
+.public-layout--tech #public-main-content .announcement-content a {
+  color: var(--pt-cyan-deep);
+  border-bottom: 1px solid #9fd8e6;
+}
+
+.public-layout--tech #public-main-content .announcement-content a:hover {
+  background: var(--pt-cyan-soft);
+  border-bottom-color: var(--pt-cyan-deep);
+}
+
+.public-layout--tech #public-main-content .announcements-toolbar-meta {
+  border-top: 1px solid var(--pt-line-soft) !important;
+}
+
+.public-layout--tech #public-main-content :is(.content-card, .public-cms-body, .public-cms-body--prose, .policy-rich-content) h1,
+.public-layout--tech #public-main-content :is(.content-card, .public-cms-body, .public-cms-body--prose, .policy-rich-content) h2,
+.public-layout--tech #public-main-content :is(.content-card, .public-cms-body, .public-cms-body--prose, .policy-rich-content) h3 {
+  font-family: var(--pt-font-display) !important;
+  color: var(--pt-ink) !important;
+}
+
+.public-layout--tech #public-main-content :is(.content-card, .public-cms-body, .public-cms-body--prose, .policy-rich-content) p,
+.public-layout--tech #public-main-content :is(.content-card, .public-cms-body, .public-cms-body--prose, .policy-rich-content) li {
+  color: var(--pt-body) !important;
+}
+
+.public-layout--tech #public-main-content .public-cms-body h2::after,
+.public-layout--tech #public-main-content .public-cms-body--prose h2::after {
+  background: var(--pt-cyan) !important;
+  background-image: none !important;
+  width: 42px;
+  height: 2px;
+  border-radius: 0;
+}
+
+.public-layout--tech #public-main-content .public-cms-body--prose h2 {
+  border-bottom: 1px solid var(--pt-line-soft) !important;
+}
+
+.public-layout--tech #public-main-content .public-cms-body--prose blockquote {
+  border-left: 3px solid var(--pt-cyan) !important;
+  background: var(--pt-cyan-soft) !important;
+  background-image: none !important;
+  color: var(--pt-ink-2);
+}
+
+.public-layout--tech #public-main-content :is(.content-card, .public-cms-body, .public-cms-body--prose, .policy-rich-content) code,
+.public-layout--tech #public-main-content :is(.content-card, .public-cms-body, .public-cms-body--prose, .policy-rich-content) pre {
+  font-family: var(--pt-font-mono);
+}
+
+.public-layout--tech #public-main-content :is(.content-card, .public-cms-body, .public-cms-body--prose, .policy-rich-content) :is(table, th, td) {
+  border-color: var(--pt-line);
+}
+
+.public-layout--tech #public-main-content :is(.content-card, .public-cms-body, .public-cms-body--prose, .policy-rich-content) th {
+  background: var(--pt-surface-alt);
+  color: var(--pt-ink);
+}
+
+.public-layout--tech #public-main-content .public-cms-empty,
+.public-layout--tech #public-main-content .public-page-hero--default {
+  border: 1px solid var(--pt-line) !important;
+  border-left: 3px solid var(--pt-cyan-deep) !important;
+  border-radius: 6px !important;
+  background: var(--pt-surface) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.public-layout--tech #public-main-content .public-page-hero--default:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .public-cms-empty {
+  color: var(--pt-muted);
+}
+
+.public-layout--tech #public-main-content .highlight-box {
+  background: var(--pt-cyan-soft) !important;
+  border-color: #b6e3ee !important;
+  color: var(--pt-ink-2) !important;
+}
+
+.public-layout--tech #public-main-content .policy-surface--prose,
+.public-layout--tech #public-main-content .policy-rich-content {
+  color: var(--pt-body);
+}
+
+.public-layout--tech #public-main-content .policy-back-button {
+  width: auto;
+  max-width: none;
+  border-radius: 4px !important;
+  color: var(--pt-ink) !important;
+}
+
+/* ============================================================================
+   6b. Staff directory + misc page accents
+   ========================================================================== */
+
+.public-layout--tech #public-main-content .staff-grid-public {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.public-layout--tech #public-main-content .staff-profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-left: 3px solid var(--pt-cyan) !important;
+}
+
+.public-layout--tech #public-main-content .profile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.public-layout--tech #public-main-content .profile-photo-frame {
+  width: 4rem;
+  height: 4rem;
+  flex-shrink: 0;
+  padding: 2px;
+  border: 1px solid var(--pt-line);
+  border-radius: 4px;
+  background: var(--pt-surface-alt);
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.public-layout--tech #public-main-content .profile-photo-inner {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  object-fit: cover;
+  border-radius: 2px;
+  background: var(--pt-cyan-soft);
+  color: var(--pt-cyan-deep);
+}
+
+.public-layout--tech #public-main-content .profile-head h4 {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--pt-ink);
+}
+
+.public-layout--tech #public-main-content .profile-head .role {
+  margin: 0;
+  color: var(--pt-cyan-deep);
+  font-family: var(--pt-font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.public-layout--tech #public-main-content .profile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--pt-body);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.public-layout--tech #public-main-content .profile-body strong {
+  color: var(--pt-ink);
+}
+
+.public-layout--tech #public-main-content .profile-body .summary {
+  margin: 0.35rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--pt-line-soft);
+  color: var(--pt-muted);
+}
+
+.public-layout--tech #public-main-content .staff-support-list__item i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #b6e3ee;
+  border-radius: 4px;
+  background: var(--pt-cyan-soft);
+  color: var(--pt-cyan-deep);
+  flex-shrink: 0;
+}
+
+.public-layout--tech #public-main-content .about-patron-card__body strong {
+  color: var(--pt-cyan-deep);
+}
+
+.public-layout--tech #public-main-content .admissions-step-card__num {
+  background: var(--pt-ink) !important;
+  color: var(--pt-cyan-bright) !important;
+  border: 1px solid #1b2c43 !important;
+  border-radius: 4px !important;
+  font-family: var(--pt-font-mono);
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .social-link {
+  border: 1px solid var(--pt-line) !important;
+  border-radius: 4px !important;
+  background: var(--pt-surface) !important;
+  background-image: none !important;
+  color: var(--pt-ink) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+
+.public-layout--tech #public-main-content .social-link:hover {
+  background: var(--pt-cyan-soft) !important;
+  border-color: var(--pt-cyan) !important;
+  color: var(--pt-cyan-ink) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .contact-map-embed {
+  border: 1px solid var(--pt-line) !important;
+  border-radius: 4px !important;
+  overflow: hidden;
+  box-shadow: none !important;
+}
+
+/* ============================================================================
+   7. Gallery + lightbox
+   ========================================================================== */
+
+.public-layout--tech #public-main-content .gallery-item-card {
+  overflow: hidden;
+}
+
+.public-layout--tech #public-main-content .gallery-image {
+  transition: none !important;
+  transform: none !important;
+}
+
+.public-layout--tech #public-main-content .gallery-item-card:hover .gallery-image {
+  transform: none !important;
+}
+
+.public-layout--tech #public-main-content .image-placeholder {
+  background: var(--pt-surface-alt-2) !important;
+  background-image: none !important;
+  color: var(--pt-muted);
+}
+
+.public-layout--tech #public-main-content .gallery-item-overlay {
+  background: rgba(6, 14, 26, 0.62) !important;
+  background-image: none !important;
+}
+
+.public-layout--tech #public-main-content .gallery-item-category-badge {
+  background: var(--pt-ink) !important;
+  border-color: #2c4a66 !important;
+  color: #e6f6fa !important;
+}
+
+.public-layout--tech #public-main-content .gallery-item-view-icon {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #b6e3ee;
+  border-radius: 4px;
+  background: var(--pt-surface) !important;
+  color: var(--pt-cyan-deep) !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.public-layout--tech #public-main-content .gallery-item-card:hover .gallery-item-view-icon {
+  transform: none !important;
+}
+
+.public-layout--tech #public-main-content .gallery-item-title {
+  font-family: var(--pt-font-display);
+  color: var(--pt-ink);
+}
+
+.public-layout--tech #public-main-content .gallery-item-date {
+  color: var(--pt-muted);
+}
+
+.public-layout--tech #public-main-content .filter-btn {
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+}
+
+.public-layout--tech #public-main-content .lightbox {
+  background: rgba(6, 14, 26, 0.94) !important;
+}
+
+.public-layout--tech #public-main-content :is(.lightbox-close, .lightbox-nav) {
+  border: 1px solid #2c4a66 !important;
+  border-radius: 4px !important;
+  background: var(--pt-ink) !important;
+  color: #e6f6fa !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .lightbox-nav {
+  transform: translateY(-50%) !important;
+}
+
+.public-layout--tech #public-main-content :is(.lightbox-close, .lightbox-nav):hover {
+  background: var(--pt-cyan) !important;
+  border-color: var(--pt-cyan) !important;
+  color: #04121c !important;
+  transform: translateY(-50%) !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .lightbox-close:hover {
+  transform: none !important;
+}
+
+.public-layout--tech #public-main-content .lightbox-content img {
+  border: 1px solid #2c4a66 !important;
+  border-radius: 4px;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .lightbox-info,
+.public-layout--tech #public-main-content .lightbox-counter {
+  color: #dbe7f3 !important;
+}
+
+/* ============================================================================
+   8. NECTA results
+   ========================================================================== */
+
+.public-layout--tech #public-main-content .necta-results {
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+}
+
+.public-layout--tech #public-main-content .necta-panel-divider {
+  background: var(--pt-line-soft) !important;
+  background-image: none !important;
+}
+
+.public-layout--tech #public-main-content .necta-tabs {
+  gap: 0.4rem;
+}
+
+.public-layout--tech #public-main-content .necta-tab {
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .necta-year-btn:hover:not(:disabled) {
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .necta-stat-card {
+  border-left: 3px solid var(--pt-cyan) !important;
+  border-radius: 4px !important;
+}
+
+.public-layout--tech #public-main-content .necta-card--loading,
+.public-layout--tech #public-main-content .necta-card--note {
+  background: var(--pt-surface-alt) !important;
+}
+
+.public-layout--tech #public-main-content .necta-stat-num,
+.public-layout--tech #public-main-content .necta-year-btn__year {
+  font-family: var(--pt-font-mono);
+}
+
+/* ============================================================================
+   9. Student login
+   ========================================================================== */
+
+.public-layout--tech #public-main-content .student-login-page {
+  min-height: 0;
+  padding: clamp(2rem, 6vw, 4rem) clamp(1rem, 4vw, 2rem) !important;
+  background: var(--pt-ink) !important;
+  background-image: none !important;
+}
+
+.public-layout--tech #public-main-content .student-login-page::before {
+  display: none !important;
+}
+
+.public-layout--tech #public-main-content .student-login-page .login-container {
+  padding: 0 !important;
+  max-width: 480px !important;
+}
+
+.public-layout--tech #public-main-content .student-login-page .login-card {
+  border: 1px solid #1b2c43 !important;
+  border-top: 2px solid var(--pt-cyan) !important;
+  border-radius: 6px !important;
+  background: var(--pt-surface) !important;
+  box-shadow: none !important;
+  padding: clamp(1.5rem, 4vw, 2.25rem) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.public-layout--tech #public-main-content .student-login-page .login-header {
+  text-align: left;
+  margin-bottom: 1.75rem;
+}
+
+.public-layout--tech #public-main-content .student-login-page .login-header i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.85rem;
+  border: 1px solid #b6e3ee;
+  border-radius: 4px;
+  background: var(--pt-cyan-soft);
+  color: var(--pt-cyan-deep);
+  font-size: 1.3rem;
+  text-shadow: none;
+}
+
+.public-layout--tech #public-main-content .student-login-page .login-header h2 {
+  color: var(--pt-ink) !important;
+  font-family: var(--pt-font-display) !important;
+  font-size: clamp(1.35rem, 4vw, 1.65rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em;
+  text-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .student-login-page .login-form {
+  gap: 1.15rem;
+}
+
+.public-layout--tech #public-main-content .student-login-page .input-wrapper {
+  gap: 0.5rem;
+}
+
+.public-layout--tech #public-main-content .student-login-page .form-input {
+  padding: 0.7rem 0.9rem !important;
+  min-height: 46px;
+  font-size: 0.95rem;
+}
+
+.public-layout--tech #public-main-content .student-login-page .input-wrapper:focus-within .input-icon {
+  background: var(--pt-cyan-deep) !important;
+  border-color: var(--pt-cyan-deep) !important;
+  color: #ffffff !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .student-login-page .login-button {
+  min-height: 48px;
+  margin-top: 0.25rem;
+  border-radius: 4px !important;
+  background: var(--pt-cyan-deep) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  font-family: var(--pt-font-display) !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  text-transform: none !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .student-login-page .login-button:hover:not(:disabled) {
+  background: #0b647a !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech #public-main-content .student-login-page .login-button:active {
+  transform: none !important;
+}
+
+/* ============================================================================
+   10. Prev / next navigation
+   ========================================================================== */
+
+.public-layout--tech .public-prev-next-nav {
+  background: var(--pt-surface) !important;
+  border-bottom: 1px solid var(--pt-line) !important;
+}
+
+.public-layout--tech .public-prev-next-nav__inner {
+  max-width: 1240px;
+  padding-left: clamp(1rem, 3vw, 1.75rem);
+  padding-right: clamp(1rem, 3vw, 1.75rem);
+}
+
+.public-layout--tech .public-prev-next-nav__btn,
+.public-layout--tech .public-main nav.public-prev-next-nav a.public-prev-next-nav__btn,
+.public-layout--tech .public-main nav.public-prev-next-nav a.public-prev-next-nav__btn:visited {
+  border: 1px solid var(--pt-line) !important;
+  border-radius: 4px !important;
+  background: var(--pt-surface) !important;
+  color: var(--pt-ink) !important;
+  box-shadow: none !important;
+  font-family: var(--pt-font-display);
+  font-weight: 600;
+}
+
+.public-layout--tech .public-prev-next-nav__btn:hover:not(.public-prev-next-nav__btn--disabled),
+.public-layout--tech .public-main nav.public-prev-next-nav a.public-prev-next-nav__btn:hover {
+  background: var(--pt-cyan-soft) !important;
+  border-color: var(--pt-cyan) !important;
+  color: var(--pt-cyan-ink) !important;
+  box-shadow: none !important;
+}
+
+.public-layout--tech .public-prev-next-nav__btn i {
+  color: var(--pt-cyan-deep) !important;
+}
+
+.public-layout--tech .public-prev-next-nav__hint {
+  color: var(--pt-muted) !important;
+  font-family: var(--pt-font-mono);
+  font-size: 0.68rem !important;
+  letter-spacing: 0.02em;
+}
+
+.public-layout--tech .public-prev-next-nav__btn--disabled {
+  background: var(--pt-surface-alt) !important;
+  border-color: var(--pt-line-soft) !important;
+  color: var(--pt-muted) !important;
+  opacity: 0.7;
+}
+
+/* ============================================================================
+   11. Header / footer / chat launcher
+   Scoped via body.public-tech-page (added only on non-home public routes).
+   ========================================================================== */
+
+.public-tech-page .public-layout .header {
+  background: #060e1a;
+  color: #e2e8f0;
+  border-bottom: 1px solid #1b2c43;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+}
+
+.public-tech-page .header .header-content {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0.7rem clamp(0.9rem, 2.6vw, 1.75rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  overflow: visible;
+}
+
+.public-tech-page .header .school-branding {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  background-image: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  justify-content: flex-start;
+  text-align: left;
+  overflow: visible;
+}
+
+.public-tech-page .header .school-info {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'crest title'
+    'crest tagline';
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.1rem;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+  overflow: visible;
+}
+
+.public-tech-page .header .school-info__visual-row {
+  display: contents;
+}
+
+.public-tech-page .header .school-info h1 {
+  grid-area: title;
+  align-self: end;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: clamp(0.86rem, 1.35vw, 1.02rem);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  color: #ffffff;
+  text-align: left;
+  margin: 0;
+  padding: 0;
+  width: auto;
+  max-width: 100%;
+  text-shadow: none;
+}
+
+.public-tech-page .header .school-crest {
+  grid-area: crest;
+  align-self: center;
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border: 1px solid #22405a;
+  border-radius: 4px;
+  background: #0b1626;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.public-tech-page .header .school-crest i {
+  color: #67e8f9;
+  font-size: 22px;
+}
+
+.public-tech-page .header .header-tropical-frame,
+.public-tech-page .header .header-tropical-frame:hover {
+  width: 100%;
+  margin: 0;
+  transform: none;
+  filter: none;
+}
+
+.public-tech-page .header .header-tropical-frame__wood,
+.public-tech-page .header .header-tropical-frame__mat {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.public-tech-page .header .header-tropical-frame__img,
+.public-tech-page .header .school-info__visual-row .header-tropical-frame__img--logo {
+  height: 36px;
+  width: 100%;
+  aspect-ratio: auto;
+  border-radius: 2px;
+  object-fit: contain;
+}
+
+.public-tech-page .header .school-info__motto {
+  grid-area: tagline;
+  align-self: start;
+  display: block;
+  padding: 0;
+  text-align: left;
+  gap: 0;
+  min-width: 0;
+}
+
+.public-tech-page .header .school-info__motto .tagline {
+  margin: 0;
+  padding: 0;
+  width: auto;
+  max-width: 100%;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.6rem;
+  font-weight: 400;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  line-height: 1.45;
+  color: #78a9bd;
+  text-align: left;
+}
+
+.public-tech-page .header .school-info__motto .banner,
+.public-tech-page .header .patron-saint {
+  display: none !important;
+}
+
+.public-tech-page .public-layout .header .navigation {
+  flex: 0 1 auto;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  --nav-pill-min-h: 40px;
+  --nav-dropdown-item-bg: #0f1d30;
+  --nav-dropdown-item-border: #1b3046;
+  --nav-dropdown-item-bg-hover: #16283d;
+  --nav-dropdown-item-bg-active: #13314a;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-links > li {
+  flex: 0 0 auto;
+  height: 40px;
+  min-height: 40px;
+  align-self: center;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-links > li.nav-category-wrapper {
+  height: 40px;
+  min-height: 40px;
+}
+
+.public-tech-page .public-layout .header .navigation::after {
+  display: none;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-container {
+  width: auto;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-links {
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-container .nav-links > li.nav-pill-slot--home {
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  background-color: #0c1a2c;
+  border: 1px solid #1d3a53;
+  border-radius: 4px;
+  box-shadow: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.public-tech-page .public-layout .header .navigation--fine-pointer .nav-pill-slot--home:hover {
+  background-color: #12263c;
+  border-color: #2c5a76;
+  box-shadow: none;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-pill-slot--home:has(.nav-pill-home.active) {
+  background-color: #0f2236;
+  border-color: #22d3ee;
+  box-shadow: none;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-pill-slot--home .nav-pill-home,
+.public-tech-page .public-layout .header .navigation .nav-pill-slot--home .nav-pill-home.active {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-pill,
+.public-tech-page .public-layout .header .navigation button.nav-pill {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: auto;
+  min-height: 40px;
+  height: 40px;
+  padding: 0.35rem 0.72rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-color: transparent;
+  color: #b9c9da;
+  box-shadow: none;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-pill-slot--home .nav-pill-home {
+  min-height: 0;
+  height: 100%;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-pill .nav-link-text {
+  text-transform: none;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+.public-tech-page .public-layout .header .navigation--fine-pointer .nav-pill:hover:not(.nav-pill-home) {
+  background-color: #12263c;
+  border-color: #2c5a76;
+  color: #ffffff;
+  box-shadow: none;
+  transform: none;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-pill.nav-category-btn.category-active,
+.public-tech-page .public-layout .header .navigation .nav-pill.nav-category-btn.open {
+  background-color: #0f2236;
+  border-color: #2c5a76;
+  color: #e6f6fa;
+  box-shadow: none;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-pill.nav-category-btn.category-active .nav-link-text,
+.public-tech-page .public-layout .header .navigation .nav-pill.nav-category-btn.open .nav-link-text,
+.public-tech-page .public-layout .header .navigation .nav-pill-home.active .nav-link-text {
+  color: #e6f6fa !important;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-pill > i:not(.nav-category-chevron),
+.public-tech-page .public-layout .header .navigation .nav-pill:hover > i:not(.nav-category-chevron) {
+  font-size: 0.86rem;
+  color: #67e8f9 !important;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-category-chevron {
+  font-size: 0.56rem !important;
+  color: #7b93ab !important;
+}
+
+.public-tech-page .public-layout .header .navigation--fine-pointer .nav-pill:hover .nav-category-chevron {
+  color: #a9c3d8 !important;
+}
+
+.public-tech-page .public-layout .header .nav-links .nav-category-dropdown {
+  background: #0b1626;
+  border: 1px solid #1d3a53;
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 0.35rem;
+  gap: 0.25rem;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a,
+.public-tech-page .public-layout .header .nav-links .nav-category-dropdown a {
+  background-color: #0f1d30;
+  border: 1px solid #1b3046;
+  border-radius: 3px;
+  box-shadow: none;
+  color: #dbe7f3;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.86rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  padding: 0.55rem 0.7rem;
+  transform: none;
+}
+
+.public-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a::after {
+  display: none;
+}
+
+.public-tech-page .public-layout .header .navigation--fine-pointer .nav-links .nav-category-dropdown a:hover {
+  background-color: #16283d;
+  border-color: #2c5a76;
+  color: #ffffff;
+  box-shadow: none;
+  transform: none;
+}
+
+.public-tech-page .public-layout .header .nav-links .nav-category-dropdown a.active {
+  background-color: #13314a;
+  border-color: #22d3ee;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.public-tech-page .public-layout .header .nav-links .nav-category-dropdown a > i,
+.public-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a > i {
+  color: #67e8f9 !important;
+}
+
+.public-tech-page .public-layout .header .nav-links .nav-category-dropdown a span,
+.public-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a .nav-dropdown-item__label {
+  color: inherit;
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: 0.005em;
+}
+
+.public-tech-page .public-layout .header .nav-links .nav-category-dropdown a .nav-dropdown-item__sub,
+.public-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a .nav-dropdown-item__sub {
+  color: #88a0b8;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.64rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.public-tech-page .public-layout .header .navigation--fine-pointer .nav-links .nav-category-dropdown a:hover .nav-dropdown-item__label,
+.public-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a.active .nav-dropdown-item__label {
+  color: #ffffff;
+}
+
+.public-tech-page .public-layout .header .nav-pill:focus-visible,
+.public-tech-page .public-layout .header .nav-links .nav-category-dropdown a:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+/* Footer */
+.public-tech-page .site-footer {
+  background: #060e1a;
+  border-top: 1px solid #1b2c43;
+  color: #aebcd0;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+}
+
+.public-tech-page .site-footer__inner {
+  max-width: 1240px;
+}
+
+.public-tech-page .site-footer__nav-heading,
+.public-tech-page .site-footer__social-label {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #67e8f9;
+}
+
+.public-tech-page .site-footer__nav-list a,
+.public-tech-page .site-footer__privacy-link {
+  color: #9fb1c6;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.86rem;
+  transition: color 0.16s ease;
+}
+
+.public-tech-page .site-footer__nav-list a:hover,
+.public-tech-page .site-footer__privacy-link:hover {
+  color: #ffffff;
+}
+
+.public-tech-page .site-footer__social-icon,
+.public-tech-page .site-footer__social-icon--youtube,
+.public-tech-page .site-footer__social-icon--email,
+.public-tech-page .site-footer__social-icon--whatsapp,
+.public-tech-page .site-footer__social-icon--location,
+.public-tech-page .site-footer__social-icon--facebook,
+.public-tech-page .site-footer__social-icon--instagram,
+.public-tech-page .site-footer__social-icon--twitter {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid #23425c;
+  border-radius: 4px;
+  background-color: #0d1c2e;
+  background-image: none;
+  color: #9fdff0;
+  box-shadow: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.public-tech-page .site-footer__social-icon:hover {
+  background-color: #22d3ee;
+  border-color: #22d3ee;
+  color: #04121c;
+  transform: none;
+  box-shadow: none;
+}
+
+.public-tech-page .site-footer__divider {
+  background: #1b2c43;
+}
+
+.public-tech-page .site-footer__copyright,
+.public-tech-page .site-footer__stat-label {
+  color: #7f93aa;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.05em;
+}
+
+.public-tech-page .site-footer__copyright span,
+.public-tech-page .site-footer__stat-value {
+  color: #cfe0f0;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 500;
+}
+
+/* Chat launcher */
+.public-tech-page .chatbot-fab {
+  border: 1px solid #22d3ee;
+  border-radius: 4px;
+  background: #0a1524;
+  color: #67e8f9;
+  box-shadow: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.public-tech-page .chatbot-fab::after {
+  display: none;
+}
+
+.public-tech-page .chatbot-fab:hover,
+.public-tech-page .chatbot-fab--open {
+  background: #22d3ee;
+  border-color: #22d3ee;
+  color: #04121c;
+  transform: none;
+  box-shadow: none;
+}
+
+.public-tech-page .chatbot-fab:active {
+  transform: none;
+}
+
+.public-tech-page .chatbot-panel {
+  border: 1px solid #1d3a53;
+  border-radius: 6px;
+  box-shadow: none;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+}
+
+.public-tech-page .chatbot-header {
+  background: #0a1524;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+}
+
+/* ============================================================================
+   12. Responsive + header collapse (mirrors homepage tech header)
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .public-tech-page .public-layout .header .header-content {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .public-tech-page .public-layout .header .school-branding {
+    flex: 1 1 100%;
+  }
+
+  .public-tech-page .public-layout .header .navigation {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .public-tech-page .public-layout .header .navigation .nav-container {
+    width: 100%;
+  }
+
+  .public-tech-page .public-layout .header .navigation .nav-links {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+    gap: 0.3rem;
+  }
+
+  .public-tech-page .public-layout .header .navigation .nav-links > li {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    align-self: stretch;
+  }
+
+  .public-tech-page .public-layout .header .navigation .nav-links > li.nav-pill-slot--home {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .public-tech-page .public-layout .header .navigation .nav-pill,
+  .public-tech-page .public-layout .header .navigation button.nav-pill {
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    padding: 0.35rem 0.3rem;
+    font-size: 0.74rem;
+    gap: 0.3rem;
+  }
+
+  .public-tech-page .public-layout .header .navigation .nav-pill-slot--home .nav-pill-home {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .public-tech-page .public-layout .header .navigation .nav-category-chevron {
+    display: none;
+  }
+
+  .public-tech-page .public-layout .header .nav-links .nav-category-dropdown {
+    left: 0;
+    transform: none;
+    min-width: min(260px, 88vw);
+  }
+
+  .public-layout--tech #public-main-content .public-cms-hero__inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .public-tech-page .public-layout .header .header-content {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .public-tech-page .public-layout .header .school-info h1 {
+    font-size: 0.8rem;
+  }
+
+  .public-tech-page .public-layout .header .school-info__motto .tagline {
+    font-size: 0.54rem;
+  }
+
+  .public-tech-page .public-layout .header .school-crest {
+    width: 38px;
+    height: 38px;
+    padding: 2px;
+  }
+
+  .public-tech-page .public-layout .header .header-tropical-frame__img,
+  .public-tech-page .public-layout .header .school-info__visual-row .header-tropical-frame__img--logo {
+    height: 32px;
+  }
+
+  .public-tech-page .public-layout .header .navigation .nav-links > li,
+  .public-tech-page .public-layout .header .navigation .nav-links > li.nav-pill-slot--home {
+    height: 58px;
+    min-height: 58px;
+  }
+
+  .public-tech-page .public-layout .header .navigation .nav-pill,
+  .public-tech-page .public-layout .header .navigation button.nav-pill {
+    flex-direction: column;
+    height: 100%;
+    min-height: 58px;
+    gap: 0.16rem;
+    padding: 0.35rem 0.2rem;
+    font-size: clamp(0.58rem, 2.55vw, 0.66rem);
+  }
+
+  .public-tech-page .public-layout .header .navigation .nav-pill-slot--home .nav-pill-home {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .public-tech-page .public-layout .header .navigation .nav-pill .nav-link-text {
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .public-layout--tech #public-main-content [class$='-page-static'] [class$='-hero']:not([class*='-surface']),
+  .public-layout--tech #public-main-content .public-cms-hero {
+    padding: 1.25rem 1.1rem;
+  }
+
+  .public-layout--tech #public-main-content [class$='-page-static__inner'] {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+  }
+
+  .public-layout--tech #public-main-content .public-cms-hero__cta {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .public-layout--tech #public-main-content .public-cms-hero__cta .public-cms-hero__btn {
+    width: 100%;
+  }
+
+  .public-layout--tech #public-main-content .student-login-page {
+    padding: 1.5rem 0.85rem 2rem !important;
+  }
+}
+
+@media (max-width: 374px) {
+  .public-tech-page .public-layout .header .navigation .nav-pill,
+  .public-tech-page .public-layout .header .navigation button.nav-pill {
+    font-size: 0.6rem;
+  }
+
+  .public-layout--tech #public-main-content [class$='-page-static__inner'] {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+}

@@ -6,7 +6,6 @@ import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react
 import { createPortal } from 'react-dom';
 import DOMPurify from 'dompurify';
 import { publicAPI } from '../../services/public';
-import { CHATBOT_TOPICS } from '../../constants/chatbotTopics';
 import {
   FAB_SIZE,
   loadChatAnchor,
@@ -17,6 +16,7 @@ import {
   panelPositionForCorner,
 } from '../../utils/chatbotAnchor';
 import { stripMarkdownForChat } from '../../utils/chatbotReplyFormat';
+import { tokenizeChatLinks } from '../../utils/chatbotLinks';
 import './Chatbot.css';
 
 function purifyChatPlainText(raw, { stripMarkdown = false } = {}) {
@@ -28,7 +28,26 @@ function purifyChatPlainText(raw, { stripMarkdown = false } = {}) {
   return s.trim();
 }
 
-/** Greeting by time of day (Tanzania — Africa/Dar_es_Salaam). */
+/** Render plain chat text with URLs and emails as clickable links. */
+function renderMessageContent(text) {
+  return tokenizeChatLinks(text).map((token, index) =>
+    token.type === 'link' ? (
+      <a
+        key={`chat-link-${index}`}
+        className="chatbot-msg-link"
+        href={token.href}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {token.value}
+      </a>
+    ) : (
+      token.value
+    )
+  );
+}
+
+/** Greeting by time of day (Tanzania - Africa/Dar_es_Salaam). */
 function getChatbotWelcomeText() {
   const hour = parseInt(
     new Intl.DateTimeFormat('en-GB', {
@@ -44,7 +63,7 @@ function getChatbotWelcomeText() {
   if (hour >= 5 && hour < 12) timeGreeting = 'Habari ya asubuhi';
   else if (hour >= 12 && hour < 18) timeGreeting = 'Habari ya mchana';
   else if (hour >= 18 && hour < 22) timeGreeting = 'Habari ya jioni';
-  return `${timeGreeting}! Karibu ARUCASE. Niulize kuhusu ada, udahili, matokeo au mawasiliano — au kwa Kiingereza: fees, admissions, results or contacts.`;
+  return `${timeGreeting}! Karibu ARUCASE. Niulize kuhusu ada, udahili, matokeo, tarehe ya kufungua shule au mawasiliano - kwa Kiswahili au Kiingereza.`;
 }
 
 /** Rough language check so UI error messages answer in the visitor's language. */
@@ -66,6 +85,72 @@ export default function Chatbot() {
   const messageIdRef = useRef(1);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [messageAction, setMessageAction] = useState(null); // { id, type: 'copy' | 'share' }
+  const actionTimerRef = useRef(null);
+
+  const flashMessageAction = useCallback((id, type) => {
+    setMessageAction({ id, type });
+    if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
+    actionTimerRef.current = setTimeout(() => setMessageAction(null), 1800);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
+    },
+    []
+  );
+
+  const copyText = useCallback(async (text) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      /* fall through to legacy copy */
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const handleCopyMessage = useCallback(
+    async (message) => {
+      const ok = await copyText(message.text || '');
+      if (ok) flashMessageAction(message.id, 'copy');
+    },
+    [copyText, flashMessageAction]
+  );
+
+  const handleShareMessage = useCallback(
+    async (message) => {
+      const text = message.text || '';
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: 'ARUCASE', text });
+          flashMessageAction(message.id, 'share');
+          return;
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+      const ok = await copyText(text);
+      if (ok) flashMessageAction(message.id, 'share-copy');
+    },
+    [copyText, flashMessageAction]
+  );
 
   // Keep the latest messages in a ref so sending does not depend on a stale closure.
   const messagesRef = useRef(messages);
@@ -158,10 +243,6 @@ export default function Chatbot() {
     sendText(input);
   };
 
-  const handleTopic = (topic) => {
-    sendText(topic.prompt);
-  };
-
   const applyAnchor = useCallback((nextAnchor, nextFabPos) => {
     setAnchor(nextAnchor);
     setFabPos(nextFabPos);
@@ -247,8 +328,6 @@ export default function Chatbot() {
     };
   }, [panelDragging]);
 
-  const showTopics = messages.length <= 1 && !loading;
-
   const widget = (
     <div className="chatbot-widget" aria-hidden={false}>
       <button
@@ -291,7 +370,7 @@ export default function Chatbot() {
                   </span>
                   <span className="chatbot-title-text">
                     <span>ARUCASE</span>
-                    <span className="chatbot-title-sub">Msaidizi wa Wateja</span>
+                    <span className="chatbot-title-sub">Msaidizi wa Shule / SW-EN</span>
                   </span>
                 </div>
                 <button
@@ -304,14 +383,63 @@ export default function Chatbot() {
                 </button>
               </header>
 
-              <div className="chatbot-messages">
+              <div className="chatbot-messages" role="log" aria-live="polite" aria-relevant="additions text">
                 {messages.map((m) => (
                   <div key={m.id} className={`chatbot-msg chatbot-msg-${m.role}`}>
                     {m.role === 'bot' && (
                       <i className="fas fa-leaf chatbot-msg-icon" aria-hidden="true" />
                     )}
                     <div className="chatbot-msg-bubble">
-                      <p className="chatbot-msg-text">{m.text}</p>
+                      <p className="chatbot-msg-text">{renderMessageContent(m.text)}</p>
+                      {m.role === 'bot' && (
+                        <div className="chatbot-msg-actions">
+                          <button
+                            type="button"
+                            className="chatbot-msg-action"
+                            onClick={() => handleCopyMessage(m)}
+                            aria-label="Nakili jibu / Copy reply"
+                            title="Nakili / Copy"
+                          >
+                            <i
+                              className={`fas ${
+                                messageAction?.id === m.id && messageAction.type === 'copy'
+                                  ? 'fa-check'
+                                  : 'fa-copy'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {messageAction?.id === m.id && messageAction.type === 'copy'
+                                ? 'Imenakiliwa'
+                                : 'Nakili'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="chatbot-msg-action"
+                            onClick={() => handleShareMessage(m)}
+                            aria-label="Shiriki jibu / Share reply"
+                            title="Shiriki / Share"
+                          >
+                            <i
+                              className={`fas ${
+                                messageAction?.id === m.id &&
+                                (messageAction.type === 'share' || messageAction.type === 'share-copy')
+                                  ? 'fa-check'
+                                  : 'fa-share-nodes'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {messageAction?.id === m.id && messageAction.type === 'share'
+                                ? 'Imeshirikiwa'
+                                : messageAction?.id === m.id && messageAction.type === 'share-copy'
+                                  ? 'Imenakiliwa'
+                                  : 'Shiriki'}
+                            </span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -325,20 +453,6 @@ export default function Chatbot() {
                     </div>
                   </div>
                 )}
-                {showTopics && (
-                  <div className="chatbot-topics">
-                    {CHATBOT_TOPICS.map((topic) => (
-                      <button
-                        key={topic.id}
-                        type="button"
-                        className="chatbot-topic-btn"
-                        onClick={() => handleTopic(topic)}
-                      >
-                        {topic.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
                 <div ref={messagesEndRef} />
               </div>
 
@@ -349,7 +463,8 @@ export default function Chatbot() {
                   className="chatbot-input"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Andika swali lako… / Type your question…"
+                  placeholder="Andika swali lako... / Type your question..."
+                  autoComplete="off"
                   maxLength={500}
                   disabled={loading}
                   aria-label="Swali lako / Your question"

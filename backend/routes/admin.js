@@ -2002,6 +2002,62 @@ router.get('/subjects-list', requireModule('user_management'), async (req, res) 
 
 // ========== STUDENT PROMOTION ==========
 
+const O_LEVEL_PROMOTION_LEVELS = new Set(['FORM I', 'FORM II', 'FORM III', 'FORM IV']);
+const O_LEVEL_NEXT_LEVELS = {
+  'FORM I': 'FORM II',
+  'FORM II': 'FORM III',
+  'FORM III': 'FORM IV',
+  'FORM IV': 'FORM V',
+};
+
+const normalizePromotionLevel = (value) =>
+  String(value || '').trim().toUpperCase().replace(/\s+/g, ' ');
+
+const canonicalPromotionStream = (value) => {
+  const stream = String(value || '').trim().toUpperCase();
+  return stream === 'NA' ? 'A' : stream;
+};
+
+// O-Level classes moved from stream 'NA' to stream 'A' in the database.
+// Match both so old and migrated classes promote correctly.
+const O_LEVEL_STREAM_VARIANTS = ['A', 'NA'];
+const getPromotionSourceStreams = (level) =>
+  O_LEVEL_PROMOTION_LEVELS.has(level) ? O_LEVEL_STREAM_VARIANTS : null;
+
+// A promotion session only blocks a retry if its destination class actually
+// contains students. Old sessions could record a non-zero promoted_count even
+// when no destination rows were inserted, and those must not lock the class.
+const hasCompletedPromotion = async ({
+  fromLevel,
+  sourceStreams,
+  fromYear,
+  toLevel,
+  targetStreams,
+  toYear,
+}) => {
+  const result = await query(
+    `SELECT 1
+       FROM promotion_sessions ps
+      WHERE ps.from_level = $1
+        AND UPPER(TRIM(ps.from_stream)) = ANY($2::text[])
+        AND ps.from_year = $3
+        AND ps.to_level = $4
+        AND UPPER(TRIM(ps.to_stream)) = ANY($5::text[])
+        AND ps.to_year = $6
+        AND COALESCE(ps.promoted_count, 0) > 0
+        AND EXISTS (
+          SELECT 1
+            FROM students t
+           WHERE t.level = $4
+             AND UPPER(TRIM(t.stream)) = ANY($5::text[])
+             AND t.year = $6
+        )
+      LIMIT 1`,
+    [fromLevel, sourceStreams, fromYear, toLevel, targetStreams, toYear]
+  );
+  return result.rows.length > 0;
+};
+
 // Get promotion dashboard data
 router.get('/promotion/dashboard', requireModule('promotion'), async (req, res) => {
   try {
@@ -2027,9 +2083,13 @@ router.get('/promotion/preview', requireModule('promotion'), async (req, res) =>
       return res.status(400).json({ message: 'level, stream, and year are required' });
     }
 
-    // Normalize case to match DB values consistently.
-    const normalizedLevel = level.toString().trim().toUpperCase();
-    const normalizedStream = stream.toString().trim().toUpperCase();
+    const normalizedLevel = normalizePromotionLevel(level);
+    const normalizedStream = String(stream).trim().toUpperCase();
+    const yearNum = parseInt(year, 10);
+
+    if (!Number.isFinite(yearNum)) {
+      return res.status(400).json({ message: 'A valid year is required' });
+    }
 
     // FORM V and FORM VI promotions must use the term-aware system.
     if (normalizedLevel === 'FORM V' || normalizedLevel === 'FORM VI') {
@@ -2037,51 +2097,74 @@ router.get('/promotion/preview', requireModule('promotion'), async (req, res) =>
         message: 'FORM V/VI promotions must use the Form V/VI promotion endpoint (/students/form-vvi/promotion/preview)',
       });
     }
-    
-    // Get students from source class
+
+    const nextLevel = O_LEVEL_NEXT_LEVELS[normalizedLevel];
+    if (!nextLevel) {
+      return res.status(400).json({ message: `Unsupported promotion level: ${normalizedLevel}` });
+    }
+
+    const sourceStreams = getPromotionSourceStreams(normalizedLevel) || [
+      canonicalPromotionStream(normalizedStream),
+    ];
+    const isOLevel = O_LEVEL_PROMOTION_LEVELS.has(normalizedLevel);
+
+    // Get students from source class. O-Level classes may still contain rows
+    // under either stream 'A' (canonical) or legacy 'NA'.
     const studentsResult = await query(
-      'SELECT * FROM students WHERE level = $1 AND stream = $2 AND year = $3 ORDER BY adm_no',
-      [normalizedLevel, normalizedStream, parseInt(year)]
+      `SELECT * FROM students
+       WHERE level = $1
+         AND UPPER(TRIM(stream)) = ANY($2::text[])
+         AND year = $3
+       ORDER BY adm_no, id`,
+      [normalizedLevel, sourceStreams, yearNum]
     );
-    
-    // Determine next level and stream
-    // NOTE: FORM V and FORM VI promotions are handled exclusively by
-    // the term-aware system in utils/formVVIPromotion.js (routes/students.js).
-    // This old O-Level system only handles FORM I → IV.
-    const getNextLevel = (currentLevel) => {
-      const progression = {
-        'FORM I': { next: 'FORM II', stream: normalizedStream, requiresSelection: false },
-        'FORM II': { next: 'FORM III', stream: normalizedStream, requiresSelection: false },
-        'FORM III': { next: 'FORM IV', stream: normalizedStream, requiresSelection: false },
-        'FORM IV': { next: 'FORM V', stream: null, requiresSelection: true },
-      };
-      return progression[currentLevel] || { next: null, stream: normalizedStream, requiresSelection: false };
+
+    // One row per student even if legacy duplicate rows exist across streams/terms.
+    const seenAdmNos = new Set();
+    const students = studentsResult.rows.filter((student) => {
+      if (seenAdmNos.has(student.adm_no)) return false;
+      seenAdmNos.add(student.adm_no);
+      return true;
+    });
+
+    // Determine next level and stream.
+    // O-Level uses a single combined stream stored canonically as 'A'.
+    const targetStream = isOLevel ? 'A' : canonicalPromotionStream(normalizedStream);
+    const targetStreams = isOLevel ? O_LEVEL_STREAM_VARIANTS : [targetStream];
+    const nextLevelInfo = {
+      next: nextLevel,
+      stream: nextLevel === 'FORM V' ? null : targetStream,
+      requiresSelection: nextLevel === 'FORM V',
     };
-    
-    const nextLevelInfo = getNextLevel(normalizedLevel);
-    const nextYear = parseInt(year) + 1;
-    
-    // Get excluded students
+    const nextYear = yearNum + 1;
+
+    // Get excluded students (including legacy 'NA' rows for O-Level).
     const exclusionsResult = await query(
-      'SELECT adm_no FROM promotion_exclusions WHERE level = $1 AND stream = $2 AND year = $3',
-      [normalizedLevel, normalizedStream, parseInt(year)]
+      `SELECT adm_no FROM promotion_exclusions
+       WHERE level = $1
+         AND UPPER(TRIM(stream)) = ANY($2::text[])
+         AND year = $3`,
+      [normalizedLevel, sourceStreams, yearNum]
     );
     const excludedAdmNos = exclusionsResult.rows.map(row => row.adm_no);
-    
-    // Check if promotion already executed
-    const existingPromotion = await query(
-      'SELECT * FROM promotion_sessions WHERE from_level = $1 AND from_stream = $2 AND from_year = $3 LIMIT 1',
-      [normalizedLevel, normalizedStream, parseInt(year)]
-    );
-    
+
+    const alreadyPromoted = await hasCompletedPromotion({
+      fromLevel: normalizedLevel,
+      sourceStreams,
+      fromYear: yearNum,
+      toLevel: nextLevel,
+      targetStreams,
+      toYear: nextYear,
+    });
+
     res.json({
-      students: studentsResult.rows,
+      students,
       next_level: nextLevelInfo.next,
       next_stream: nextLevelInfo.stream,
       next_year: nextYear,
       requires_stream_selection: nextLevelInfo.requiresSelection,
       excluded_adm_nos: excludedAdmNos,
-      already_promoted: existingPromotion.rows.length > 0,
+      already_promoted: alreadyPromoted,
     });
   } catch (error) {
     return sendError(res, error, 500);
@@ -2097,10 +2180,14 @@ router.post('/promotion/execute', requireModule('promotion'), async (req, res) =
       return res.status(400).json({ message: 'All promotion parameters are required' });
     }
 
-    const normalizedFromLevel = from_level.toString().trim().toUpperCase();
-    const normalizedFromStream = from_stream.toString().trim().toUpperCase();
-    const normalizedToLevel = to_level.toString().trim().toUpperCase();
-    const normalizedToStream = to_stream.toString().trim().toUpperCase();
+    const normalizedFromLevel = normalizePromotionLevel(from_level);
+    const normalizedToLevel = normalizePromotionLevel(to_level);
+    const fromYearNum = parseInt(from_year, 10);
+    const toYearNum = parseInt(to_year, 10);
+
+    if (!Number.isFinite(fromYearNum) || !Number.isFinite(toYearNum)) {
+      return res.status(400).json({ message: 'Valid from_year and to_year are required' });
+    }
 
     // FORM V and FORM VI promotions must use the term-aware system.
     if (normalizedFromLevel === 'FORM V' || normalizedFromLevel === 'FORM VI' ||
@@ -2109,117 +2196,235 @@ router.post('/promotion/execute', requireModule('promotion'), async (req, res) =
         message: 'FORM V/VI promotions must use the Form V/VI promotion endpoint (/students/form-vvi/promotion/execute)',
       });
     }
-    
-    // Check if promotion already executed
-    const existingPromotion = await query(
-      'SELECT * FROM promotion_sessions WHERE from_level = $1 AND from_stream = $2 AND from_year = $3 LIMIT 1',
-      [normalizedFromLevel, normalizedFromStream, parseInt(from_year)]
-    );
-    
-    if (existingPromotion.rows.length > 0) {
+
+    const expectedNextLevel = O_LEVEL_NEXT_LEVELS[normalizedFromLevel];
+    if (!expectedNextLevel || normalizedToLevel !== expectedNextLevel) {
+      return res.status(400).json({
+        message: `Invalid promotion path: ${normalizedFromLevel} → ${normalizedToLevel}`,
+      });
+    }
+
+    const isFromOLevel = O_LEVEL_PROMOTION_LEVELS.has(normalizedFromLevel);
+    const sourceStreams = getPromotionSourceStreams(normalizedFromLevel) || [
+      canonicalPromotionStream(from_stream),
+    ];
+    const canonicalFromStream = canonicalPromotionStream(from_stream);
+    const canonicalToStream = isFromOLevel
+      ? 'A'
+      : canonicalPromotionStream(to_stream);
+    const targetStreams = isFromOLevel ? O_LEVEL_STREAM_VARIANTS : [canonicalToStream];
+
+    // Check if promotion already executed for this class. Match legacy stream
+    // 'NA' and require destination rows so stale zero-row sessions do not block.
+    const alreadyPromoted = await hasCompletedPromotion({
+      fromLevel: normalizedFromLevel,
+      sourceStreams,
+      fromYear: fromYearNum,
+      toLevel: normalizedToLevel,
+      targetStreams,
+      toYear: toYearNum,
+    });
+
+    if (alreadyPromoted) {
       return res.status(400).json({ message: 'Promotion already executed for this class' });
     }
     
-    // Get all students from source class
+    // Get all students from source class (match both 'A' and 'NA' for O-Level).
     const studentsResult = await query(
-      'SELECT * FROM students WHERE level = $1 AND stream = $2 AND year = $3 ORDER BY adm_no',
-      [normalizedFromLevel, normalizedFromStream, parseInt(from_year)]
+      `SELECT * FROM students
+       WHERE level = $1
+         AND UPPER(TRIM(stream)) = ANY($2::text[])
+         AND year = $3
+       ORDER BY adm_no, id`,
+      [normalizedFromLevel, sourceStreams, fromYearNum]
     );
     
-    const allStudents = studentsResult.rows;
-    const studentsToPromote = allStudents.filter(s => !excluded_adm_nos.includes(s.adm_no));
+    const seenAdmNos = new Set();
+    const allStudents = studentsResult.rows.filter((student) => {
+      if (seenAdmNos.has(student.adm_no)) return false;
+      seenAdmNos.add(student.adm_no);
+      return true;
+    });
+
+    if (allStudents.length === 0) {
+      return res.status(400).json({
+        message: `No students found for ${normalizedFromLevel} ${from_stream} ${fromYearNum}`,
+      });
+    }
+
+    const excludedSet = new Set((excluded_adm_nos || []).map((adm) => String(adm)));
+    const studentsToPromote = allStudents.filter(
+      (student) => !excludedSet.has(String(student.adm_no))
+    );
+    const excludedCount = allStudents.length - studentsToPromote.length;
+
+    if (studentsToPromote.length === 0) {
+      return res.status(400).json({ message: 'No students selected for promotion' });
+    }
     
     let promotedCount = 0;
     let failedCount = 0;
     
-    // OPTIMIZED: Use batch operations instead of sequential loops
     await withTransaction(async (client) => {
-      // Batch insert all students to new class
+      // Remove stale sessions for this target (e.g. sessions that claimed a
+      // promotion even though no destination rows were ever inserted).
+      await client.query(
+        `DELETE FROM promotion_sessions
+          WHERE from_level = $1
+            AND UPPER(TRIM(from_stream)) = ANY($2::text[])
+            AND from_year = $3
+            AND to_level = $4
+            AND UPPER(TRIM(to_stream)) = ANY($5::text[])
+            AND to_year = $6`,
+        [normalizedFromLevel, sourceStreams, fromYearNum, normalizedToLevel, targetStreams, toYearNum]
+      );
+
+      // Copy each promoted student into the next class.
       for (const student of studentsToPromote) {
-        await client.query(
-          `INSERT INTO students (adm_no, first_name, middle_name, surname, sex, level, stream, year, term, status)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        const insertResult = await client.query(
+          `INSERT INTO students (adm_no, first_name, middle_name, surname, sex, level, stream, year, term, com, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
            ON CONFLICT (adm_no, level, stream, year, term) DO NOTHING`,
-          [student.adm_no, student.first_name, student.middle_name || null, student.surname, student.sex,
-           normalizedToLevel, normalizedToStream, parseInt(to_year), student.term || 'First Term', 'PENDING']
+          [
+            student.adm_no,
+            student.first_name,
+            student.middle_name || null,
+            student.surname,
+            student.sex,
+            normalizedToLevel,
+            canonicalToStream,
+            toYearNum,
+            student.term || 'First Term',
+            student.com || null,
+            'PENDING',
+          ]
         );
+        promotedCount += insertResult.rowCount || 0;
       }
       
       // Copy photos, parishes, and comments by adm_no so each record follows the student
       // regardless of their position in the class list.
       for (const student of studentsToPromote) {
-          await client.query(
+        await client.query(
           `INSERT INTO student_photos (level, stream, year, adm_no, photo_filename, cloudinary_public_id)
            SELECT $1, $2, $3, sp.adm_no, sp.photo_filename, sp.cloudinary_public_id
              FROM student_photos sp
-           WHERE sp.level = $4 AND sp.stream = $5 AND sp.year = $6 AND sp.adm_no = $7
+           WHERE sp.level = $4
+             AND UPPER(TRIM(sp.stream)) = ANY($5::text[])
+             AND sp.year = $6
+             AND sp.adm_no = $7
              ON CONFLICT (level, stream, year, adm_no) DO NOTHING`,
-          [normalizedToLevel, normalizedToStream, parseInt(to_year),
-             normalizedFromLevel, normalizedFromStream, parseInt(from_year), student.adm_no]
-          );
-          
-        // Copy parish
-          await client.query(
+          [
+            normalizedToLevel,
+            canonicalToStream,
+            toYearNum,
+            normalizedFromLevel,
+            sourceStreams,
+            fromYearNum,
+            student.adm_no,
+          ]
+        );
+        
+        await client.query(
           `INSERT INTO student_parishes (level, stream, year, adm_no, parish_name)
            SELECT $1, $2, $3, sp.adm_no, sp.parish_name
            FROM student_parishes sp
-           WHERE sp.level = $4 AND sp.stream = $5 AND sp.year = $6 AND sp.adm_no = $7`,
-          [normalizedToLevel, normalizedToStream, parseInt(to_year),
-           normalizedFromLevel, normalizedFromStream, parseInt(from_year), student.adm_no]
-          );
-          
-        // Copy comments (Huduma and Michezo)
-          await client.query(
+           WHERE sp.level = $4
+             AND UPPER(TRIM(sp.stream)) = ANY($5::text[])
+             AND sp.year = $6
+             AND sp.adm_no = $7
+           ON CONFLICT DO NOTHING`,
+          [
+            normalizedToLevel,
+            canonicalToStream,
+            toYearNum,
+            normalizedFromLevel,
+            sourceStreams,
+            fromYearNum,
+            student.adm_no,
+          ]
+        );
+        
+        await client.query(
           `INSERT INTO comments (comment_type, level, stream, year, term, adm_no, comment_text)
            SELECT c.comment_type, $1, $2, $3, c.term, c.adm_no, c.comment_text
            FROM comments c
            WHERE c.comment_type IN ('Huduma', 'Michezo')
-             AND c.level = $4 AND c.stream = $5 AND c.year = $6 AND c.adm_no = $7`,
-          [normalizedToLevel, normalizedToStream, parseInt(to_year),
-           normalizedFromLevel, normalizedFromStream, parseInt(from_year), student.adm_no]
-          );
-        }
-      
-      // Batch copy subjects (class-level, not per-student)
-      await client.query(
-        `INSERT INTO subjects (level, stream, year, subject_code, subject_name, subject_abbreviation)
-         SELECT $1, $2, $3, subject_code, subject_name, subject_abbreviation
-         FROM subjects
-         WHERE level = $4 AND stream = $5 AND year = $6`,
-        [normalizedToLevel, normalizedToStream, parseInt(to_year),
-         normalizedFromLevel, normalizedFromStream, parseInt(from_year)]
-      );
-      
-      // Batch copy teachers (class-level, not per-student)
-      await client.query(
-        `INSERT INTO subject_teachers (level, stream, year, subject_code, teacher_name, teacher_signature)
-         SELECT $1, $2, $3, subject_code, teacher_name, teacher_signature
-         FROM subject_teachers
-         WHERE level = $4 AND stream = $5 AND year = $6`,
-        [normalizedToLevel, normalizedToStream, parseInt(to_year),
-         normalizedFromLevel, normalizedFromStream, parseInt(from_year)]
-      );
-      
-      // Batch insert history records
-      for (const student of studentsToPromote) {
-        await client.query(
-          `INSERT INTO student_history (adm_no, full_name, current_level, current_stream, current_year, previous_level, previous_stream, previous_year, promoted_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+             AND c.level = $4
+             AND UPPER(TRIM(c.stream)) = ANY($5::text[])
+             AND c.year = $6
+             AND c.adm_no = $7
+           ON CONFLICT DO NOTHING`,
           [
-            student.adm_no,
-            `${student.first_name} ${student.middle_name || ''} ${student.surname}`.trim(),
             normalizedToLevel,
-            normalizedToStream,
-            parseInt(to_year),
+            canonicalToStream,
+            toYearNum,
             normalizedFromLevel,
-            normalizedFromStream,
-            parseInt(from_year),
-            req.user?.username || 'system'
+            sourceStreams,
+            fromYearNum,
+            student.adm_no,
           ]
         );
       }
       
-      promotedCount = studentsToPromote.length;
+      // Copy class-level subjects and teachers, skipping any already present.
+      await client.query(
+        `INSERT INTO subjects (level, stream, year, subject_code, subject_name, subject_abbreviation)
+         SELECT DISTINCT ON (s.subject_code) $1, $2, $3, s.subject_code, s.subject_name, s.subject_abbreviation
+         FROM subjects s
+         WHERE s.level = $4
+           AND UPPER(TRIM(s.stream)) = ANY($5::text[])
+           AND s.year = $6
+         ORDER BY s.subject_code, s.id
+         ON CONFLICT DO NOTHING`,
+        [
+          normalizedToLevel,
+          canonicalToStream,
+          toYearNum,
+          normalizedFromLevel,
+          sourceStreams,
+          fromYearNum,
+        ]
+      );
+      
+      await client.query(
+        `INSERT INTO subject_teachers (level, stream, year, subject_code, teacher_name, teacher_signature)
+         SELECT DISTINCT ON (t.subject_code) $1, $2, $3, t.subject_code, t.teacher_name, t.teacher_signature
+         FROM subject_teachers t
+         WHERE t.level = $4
+           AND UPPER(TRIM(t.stream)) = ANY($5::text[])
+           AND t.year = $6
+         ORDER BY t.subject_code, t.id
+         ON CONFLICT DO NOTHING`,
+        [
+          normalizedToLevel,
+          canonicalToStream,
+          toYearNum,
+          normalizedFromLevel,
+          sourceStreams,
+          fromYearNum,
+        ]
+      );
+      
+      // Record promotion history for each promoted student.
+      for (const student of studentsToPromote) {
+        await client.query(
+          `INSERT INTO student_history (adm_no, full_name, current_level, current_stream, current_year, previous_level, previous_stream, previous_year, promoted_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           ON CONFLICT (adm_no, current_level, current_stream, current_year) DO NOTHING`,
+          [
+            student.adm_no,
+            `${student.first_name} ${student.middle_name || ''} ${student.surname}`.trim(),
+            normalizedToLevel,
+            canonicalToStream,
+            toYearNum,
+            normalizedFromLevel,
+            canonicalPromotionStream(student.stream) || canonicalFromStream,
+            fromYearNum,
+            req.user?.username || 'system'
+          ]
+        );
+      }
     }).catch((error) => {
       console.error('Promotion batch operation failed:', error);
       console.error('Error details:', {
@@ -2243,22 +2448,25 @@ router.post('/promotion/execute', requireModule('promotion'), async (req, res) =
       [
         sessionId,
         normalizedFromLevel,
-        normalizedFromStream,
-        parseInt(from_year),
+        canonicalFromStream,
+        fromYearNum,
         normalizedToLevel,
-        normalizedToStream,
-        parseInt(to_year),
+        canonicalToStream,
+        toYearNum,
         allStudents.length,
         promotedCount,
-        excluded_adm_nos.length,
+        excludedCount,
         req.user?.username || 'system'
       ]
     );
     
+    // Student years/forms changed, so the cached dashboard distribution is stale.
+    clearCachePattern('dashboard');
+
     res.json({
-      message: `Promotion completed: ${promotedCount} students promoted, ${excluded_adm_nos.length} excluded, ${failedCount} failed`,
+      message: `Promotion completed: ${promotedCount} students promoted, ${excludedCount} excluded, ${failedCount} failed`,
       promoted_count: promotedCount,
-      excluded_count: excluded_adm_nos.length,
+      excluded_count: excludedCount,
       failed_count: failedCount,
     });
   } catch (error) {

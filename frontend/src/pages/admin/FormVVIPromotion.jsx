@@ -57,6 +57,7 @@ const FormVVIPromotion = ({ formLevel }) => {
       toast.success(res.data.message || 'Promotion completed');
       queryClient.invalidateQueries({ queryKey: ['form-vvi-promotion-preview'] });
       queryClient.invalidateQueries({ queryKey: ['students'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setExcludedAdmNos([]);
     },
     onError: (err) => {
@@ -76,13 +77,25 @@ const FormVVIPromotion = ({ formLevel }) => {
     );
   };
 
+  const preview = previewQuery.data;
+  const selectedToPromoteCount = preview
+    ? preview.students.filter(
+        (s) => !s.already_at_destination && !excludedAdmNos.includes(s.adm_no)
+      ).length
+    : 0;
+
   const handleExecute = () => {
-    const data = previewQuery.data;
+    const data = preview;
     if (!data || data.session_completed) return;
+
+    if (selectedToPromoteCount === 0) {
+      toast.error('Select at least one student to promote');
+      return;
+    }
 
     if (
       !window.confirm(
-        `Promote ${Math.max(0, data.to_promote_count - excludedAdmNos.length)} student(s)?\n\n${data.label}`
+        `Promote ${selectedToPromoteCount} student(s)?\n\n${data.label}`
       )
     ) {
       return;
@@ -97,8 +110,6 @@ const FormVVIPromotion = ({ formLevel }) => {
       excluded_adm_nos: excludedAdmNos,
     });
   };
-
-  const preview = previewQuery.data;
 
   return (
     <AdminLayout>
@@ -221,7 +232,7 @@ const FormVVIPromotion = ({ formLevel }) => {
                       </div>
                       <div className="info-card">
                         <h4>To promote</h4>
-                        <p>{preview.to_promote_count}</p>
+                        <p>{selectedToPromoteCount}</p>
                       </div>
                       <div className="info-card">
                         <h4>Already at destination</h4>
@@ -289,7 +300,7 @@ const FormVVIPromotion = ({ formLevel }) => {
                         disabled={
                           executeMutation.isPending ||
                           preview.session_completed ||
-                          preview.to_promote_count === 0
+                          selectedToPromoteCount === 0
                         }
                         onClick={handleExecute}
                       >

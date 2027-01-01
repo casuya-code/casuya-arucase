@@ -1,0 +1,1872 @@
+﻿/* ============================================================================
+   ADMIN / STAFF PAGES â€” FLAT TECH UI
+   ----------------------------------------------------------------------------
+   Shared skin for every page rendered inside AdminLayout, matching the public
+   tech pages: Space Grotesk + JetBrains Mono, ink/cyan/teal palette, 1px
+   borders, 4â€“6px radii, flat hovers, no gradients/shadows/lifts.
+
+   Scoped to .admin-layout .admin-main-content so login/public pages keep
+   their own styles and page-specific behavior stays intact.
+   ========================================================================== */
+
+.admin-layout {
+  --at-ink: #0a1524;
+  --at-ink-2: #101d30;
+  --at-ink-3: #16263c;
+  --at-body: #35455a;
+  --at-muted: #5d6f84;
+  --at-line: #dbe3ec;
+  --at-line-soft: #e8edf3;
+  --at-line-strong: #b9c6d4;
+  --at-surface: #ffffff;
+  --at-surface-alt: #f3f6fa;
+  --at-canvas: #f3f6fa;
+  --at-cyan: #22d3ee;
+  --at-cyan-bright: #67e8f9;
+  --at-cyan-deep: #0e7490;
+  --at-cyan-dark: #0b647a;
+  --at-cyan-ink: #083344;
+  --at-cyan-soft: #e6f6fa;
+  --at-cyan-line: #b6e3ee;
+  --at-teal: #0d9488;
+  --at-rose: #e11d48;
+  --at-rose-dark: #be123c;
+  --at-rose-soft: #fff1f3;
+  --at-rose-line: #fecdd3;
+  --at-amber: #d97706;
+  --at-amber-soft: #fffbeb;
+  --at-amber-line: #fde68a;
+
+  background: var(--at-canvas);
+}
+
+@media screen {
+
+/* ----------------------------------------------------------------------------
+   1. Base typography + page shells
+   -------------------------------------------------------------------------- */
+
+.admin-layout .admin-main-content {
+  background: var(--at-canvas) !important;
+  background-image: none !important;
+  color: var(--at-body) !important;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+}
+
+.admin-layout .admin-main-content :is(
+  [class$='-page'],
+  [class*='-page-container'],
+  [class$='-shell'],
+  .dash-admin,
+  .dash-teacher,
+  .dashboard-layout,
+  .teacher-dashboard-container,
+  .monthly-results,
+  .public-website-page-container,
+  .comprehensive-student-marks-container
+) {
+  background: transparent !important;
+  background-image: none !important;
+  min-height: 0 !important;
+  font-family: inherit !important;
+}
+
+.admin-layout .admin-main-content :is(
+  [class$='-page'],
+  [class*='-page-container']
+) {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding: 0 !important;
+}
+
+.admin-layout .admin-main-content [class$='-shell'] {
+  max-width: 100% !important;
+  padding: 0 !important;
+}
+
+/* Student registration + Public Pages used custom tinted canvases */
+.admin-layout .admin-main-content.admin-main-content--student-registration-frame,
+.admin-layout .admin-main-content.admin-main-content--public-pages-frame {
+  background: var(--at-canvas) !important;
+  background-image: none !important;
+}
+
+.admin-layout .admin-main-content :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--at-ink);
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+.admin-layout .admin-main-content :is(h1, h2) i {
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  [class$='-top-title'],
+  [class$='-page-title'],
+  .admin-page-header h1,
+  .page-header h1,
+  .pre-form-one-header h1
+) {
+  color: var(--at-ink) !important;
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.025em !important;
+}
+
+.admin-layout .admin-main-content :is(
+  [class$='-top-sub'],
+  [class*='-subtitle'],
+  .admin-page-header p,
+  .page-header p,
+  .pre-form-one-header p,
+  .section-description
+) {
+  color: var(--at-muted) !important;
+  font-size: 0.86rem !important;
+  line-height: 1.5 !important;
+}
+
+.admin-layout .admin-main-content [class$='-top'] {
+  border-bottom: 1px solid var(--at-line) !important;
+}
+
+.admin-layout .admin-main-content :is(code, pre, kbd, samp) {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ----------------------------------------------------------------------------
+   2. Cards, panels, stat tiles and selection cards
+   -------------------------------------------------------------------------- */
+
+.admin-layout .admin-main-content :is(
+  .excel-card,
+  .card,
+  .settings-card,
+  [class$='-card'],
+  [class$='-card-item'],
+  [class$='-stat'],
+  [class$='-panel']
+) {
+  background-color: var(--at-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  color: var(--at-body);
+}
+
+.admin-layout .admin-main-content :is(
+  .excel-card:hover,
+  .card:hover,
+  [class$='-card']:hover,
+  [class$='-card-item']:hover,
+  [class$='-stat']:hover,
+  [class$='-panel']:hover
+) {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content :is(
+  a[class$='-card']:hover,
+  a[class$='-card-item']:hover,
+  [class$='-card-item']:hover
+) {
+  border-color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content [class$='-card-item']:active {
+  transform: none !important;
+}
+
+.admin-layout .admin-main-content [data-current-year='true'] {
+  background-color: var(--at-cyan-soft) !important;
+  border-color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .excel-card-header,
+  [class$='-card-header'],
+  [class$='-card-title'],
+  .modal-header
+) {
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  color: var(--at-ink) !important;
+  border-bottom: 1px solid var(--at-line-soft) !important;
+  font-family: inherit !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .excel-card-header,
+  [class$='-card-header']
+) i {
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .excel-card-body,
+  [class$='-card-body']
+) {
+  background: var(--at-surface) !important;
+  background-image: none !important;
+}
+
+/* Stat accents */
+.admin-layout .admin-main-content :is(
+  .dash-stat-num,
+  .users-stat-content strong,
+  [class$='-stat-num'],
+  [class$='-stat-number']
+) {
+  color: var(--at-cyan-deep) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-layout .admin-main-content :is(
+  .dash-stat-icon,
+  .users-stat-icon,
+  .dash-guide-icon,
+  .action-selection-icon,
+  .dashboard-quick-icon
+) {
+  background: var(--at-cyan-soft) !important;
+  color: var(--at-cyan-deep) !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  border-radius: 4px !important;
+}
+
+.admin-layout .admin-main-content .dash-stat-label,
+.admin-layout .admin-main-content .users-stat-label {
+  color: var(--at-muted) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 0.64rem !important;
+  font-weight: 500 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Dark welcome / promo panels -> flat ink */
+.admin-layout .admin-main-content :is(.dash-welcome-strip, .promo-hero) {
+  background: var(--at-ink) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-ink-3) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content :is(.dash-welcome-strip, .promo-hero) :is(h1, h2, h3, p, span, strong) {
+  color: #ffffff !important;
+}
+
+.admin-layout .admin-main-content .dash-welcome-sub,
+.admin-layout .admin-main-content .promo-hero-text {
+  color: #b6c7db !important;
+}
+
+/* ----------------------------------------------------------------------------
+   3. Buttons â€” flat fills / outlines, no lift, scale, sheen or gradients
+   -------------------------------------------------------------------------- */
+
+.admin-layout .admin-main-content button,
+.admin-layout .admin-main-content .excel-btn,
+.admin-layout .admin-main-content a[class$='-btn'],
+.admin-layout .admin-main-content [class$='-btn'] {
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font-family: inherit !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+}
+
+.admin-layout .admin-main-content button,
+.admin-layout .admin-main-content a[class$='-btn'],
+.admin-layout .admin-main-content .excel-btn {
+  background-image: none !important;
+}
+
+.admin-layout .admin-main-content button:hover:not(:disabled),
+.admin-layout .admin-main-content button:active:not(:disabled),
+.admin-layout .admin-main-content a[class$='-btn']:hover,
+.admin-layout .admin-main-content a[class$='-btn']:active,
+.admin-layout .admin-main-content .excel-btn:hover:not(:disabled),
+.admin-layout .admin-main-content .excel-btn:active:not(:disabled) {
+  transform: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.admin-layout .admin-main-content .excel-btn:focus-visible,
+.admin-layout .admin-main-content button:focus-visible,
+.admin-layout .admin-main-content a[class$='-btn']:focus-visible {
+  outline: 2px solid var(--at-cyan) !important;
+  outline-offset: 2px !important;
+}
+
+/* Default `.excel-btn` = cyan primary */
+.admin-layout .admin-main-content .excel-btn,
+.admin-layout .admin-main-content :is(
+  .btn-primary,
+  .excel-btn--primary,
+  .admin-btn-primary,
+  .admin-btn-blue,
+  .excel-btn.primary,
+  button[class*='primary'],
+  a[class*='primary'][class$='-btn'],
+  button[class*='save-btn'],
+  a[class*='save-btn'],
+  button[class*='add-btn'],
+  button[class*='edit-btn'],
+  .edit-btn
+) {
+  background: var(--at-cyan-deep) !important;
+  border: 1px solid var(--at-cyan-deep) !important;
+  color: #ffffff !important;
+}
+
+.admin-layout .admin-main-content .excel-btn:hover:not(:disabled),
+.admin-layout .admin-main-content :is(
+  .btn-primary:hover:not(:disabled),
+  .excel-btn--primary:hover:not(:disabled),
+  .admin-btn-primary:hover:not(:disabled),
+  .admin-btn-blue:hover:not(:disabled),
+  .excel-btn.primary:hover:not(:disabled),
+  button[class*='primary']:hover:not(:disabled),
+  a[class*='primary'][class$='-btn']:hover,
+  button[class*='save-btn']:hover:not(:disabled),
+  a[class*='save-btn']:hover,
+  button[class*='add-btn']:hover:not(:disabled),
+  button[class*='edit-btn']:hover:not(:disabled),
+  .edit-btn:hover:not(:disabled)
+) {
+  background: var(--at-cyan-dark) !important;
+  border-color: var(--at-cyan-dark) !important;
+  color: #ffffff !important;
+}
+
+/* Secondary / outline / cancel */
+.admin-layout .admin-main-content :is(
+  .excel-btn.secondary,
+  .excel-btn.outline,
+  .excel-btn--outline,
+  .excel-btn--ghost,
+  .btn-secondary,
+  .admin-btn-secondary,
+  .admin-btn-cyan,
+  button[class*='secondary'],
+  a[class*='secondary'][class$='-btn'],
+  button[class*='cancel'],
+  a[class*='cancel'][class$='-btn'],
+  .cancel-btn
+) {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line-strong) !important;
+  color: var(--at-body) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .excel-btn.secondary:hover:not(:disabled),
+  .excel-btn.outline:hover:not(:disabled),
+  .excel-btn--outline:hover:not(:disabled),
+  .excel-btn--ghost:hover:not(:disabled),
+  .btn-secondary:hover:not(:disabled),
+  .admin-btn-secondary:hover:not(:disabled),
+  .admin-btn-cyan:hover:not(:disabled),
+  button[class*='secondary']:hover:not(:disabled),
+  a[class*='secondary'][class$='-btn']:hover,
+  button[class*='cancel']:hover:not(:disabled),
+  a[class*='cancel'][class$='-btn']:hover,
+  .cancel-btn:hover:not(:disabled)
+) {
+  background: var(--at-surface-alt) !important;
+  border-color: var(--at-cyan-deep) !important;
+  color: var(--at-ink) !important;
+}
+
+/* Danger / delete / reject */
+.admin-layout .admin-main-content :is(
+  .excel-btn.danger,
+  .btn-danger,
+  .admin-btn-danger,
+  .parish-btn.danger,
+  .photo-btn.danger,
+  button[class*='danger'],
+  button[class*='delete'],
+  a[class*='delete'][class$='-btn'],
+  button[class*='reject'],
+  .delete-btn,
+  .remove-photo-btn
+) {
+  background: var(--at-rose-soft) !important;
+  border: 1px solid var(--at-rose-line) !important;
+  color: var(--at-rose-dark) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .excel-btn.danger:hover:not(:disabled),
+  .btn-danger:hover:not(:disabled),
+  .admin-btn-danger:hover:not(:disabled),
+  .parish-btn.danger:hover:not(:disabled),
+  .photo-btn.danger:hover:not(:disabled),
+  button[class*='danger']:hover:not(:disabled),
+  button[class*='delete']:hover:not(:disabled),
+  a[class*='delete'][class$='-btn']:hover,
+  button[class*='reject']:hover:not(:disabled),
+  .delete-btn:hover:not(:disabled),
+  .remove-photo-btn:hover:not(:disabled)
+) {
+  background: #ffe4e6 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+}
+
+/* Success / approve / download */
+.admin-layout .admin-main-content :is(
+  .excel-btn.success,
+  .btn-success,
+  .admin-btn-success,
+  .admin-btn-green,
+  .parish-btn.primary,
+  .photo-btn.primary,
+  .teachers-btn-primary,
+  button[class*='success'],
+  button[class*='approve'],
+  .download-btn
+) {
+  background: var(--at-teal) !important;
+  border: 1px solid var(--at-teal) !important;
+  color: #ffffff !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .excel-btn.success:hover:not(:disabled),
+  .btn-success:hover:not(:disabled),
+  .admin-btn-success:hover:not(:disabled),
+  .admin-btn-green:hover:not(:disabled),
+  .parish-btn.primary:hover:not(:disabled),
+  .photo-btn.primary:hover:not(:disabled),
+  .teachers-btn-primary:hover:not(:disabled),
+  button[class*='success']:hover:not(:disabled),
+  button[class*='approve']:hover:not(:disabled),
+  .download-btn:hover:not(:disabled)
+) {
+  background: #0f766e !important;
+  border-color: #0f766e !important;
+  color: #ffffff !important;
+}
+
+/* Toggle / neutral */
+.admin-layout .admin-main-content :is(.toggle-btn, .btn-page) {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line-strong) !important;
+  color: var(--at-body) !important;
+}
+
+.admin-layout .admin-main-content :is(.toggle-btn, .btn-page):hover:not(:disabled) {
+  background: var(--at-surface-alt) !important;
+  border-color: var(--at-cyan-deep) !important;
+  color: var(--at-ink) !important;
+}
+
+.admin-layout .admin-main-content :is(.dash-icon-btn, .modal-close) {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 4px !important;
+  color: var(--at-muted) !important;
+}
+
+.admin-layout .admin-main-content :is(.dash-icon-btn, .modal-close):hover:not(:disabled) {
+  background: var(--at-surface-alt) !important;
+  border-color: var(--at-cyan-deep) !important;
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .dash-icon-btn--red {
+  color: var(--at-rose) !important;
+  border-color: var(--at-rose-line) !important;
+}
+
+.admin-layout .admin-main-content .dash-icon-btn--red:hover:not(:disabled) {
+  background: var(--at-rose-soft) !important;
+  color: var(--at-rose-dark) !important;
+}
+
+.admin-layout .admin-main-content .dash-mute {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
+}
+
+.admin-layout .admin-main-content .dash-mute:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.admin-layout .admin-main-content button:disabled,
+.admin-layout .admin-main-content .excel-btn:disabled {
+  opacity: 0.55 !important;
+  box-shadow: none !important;
+}
+
+/* Back navigation: replace the old orange override with a flat outline */
+.admin-layout .admin-main-content [class*='-back-btn'],
+.admin-layout .admin-main-content .back-button,
+.admin-layout .admin-main-content a.excel-btn.secondary:has(.fa-arrow-left),
+.admin-layout .admin-main-content a.excel-btn.small.secondary:has(.fa-arrow-left),
+.admin-layout .admin-main-content button.excel-btn.secondary:has(.fa-arrow-left),
+.admin-layout .admin-main-content button.excel-btn.small.secondary:has(.fa-arrow-left),
+.admin-layout .admin-main-content a.form-btn.secondary:has(.fa-arrow-left) {
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  color: var(--at-body) !important;
+  border: 1px solid var(--at-line-strong) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content [class*='-back-btn']:hover,
+.admin-layout .admin-main-content .back-button:hover,
+.admin-layout .admin-main-content a.excel-btn.secondary:has(.fa-arrow-left):hover,
+.admin-layout .admin-main-content a.excel-btn.small.secondary:has(.fa-arrow-left):hover,
+.admin-layout .admin-main-content button.excel-btn.secondary:has(.fa-arrow-left):hover,
+.admin-layout .admin-main-content button.excel-btn.small.secondary:has(.fa-arrow-left):hover,
+.admin-layout .admin-main-content a.form-btn.secondary:has(.fa-arrow-left):hover {
+  background: var(--at-cyan-soft) !important;
+  color: var(--at-cyan-ink) !important;
+  border-color: var(--at-cyan-deep) !important;
+  text-decoration: none !important;
+}
+
+.admin-layout .admin-main-content [class*='-back-btn'] i,
+.admin-layout .admin-main-content .back-button i,
+.admin-layout .admin-main-content a.excel-btn.secondary:has(.fa-arrow-left) i,
+.admin-layout .admin-main-content a.excel-btn.small.secondary:has(.fa-arrow-left) i,
+.admin-layout .admin-main-content button.excel-btn.secondary:has(.fa-arrow-left) i,
+.admin-layout .admin-main-content button.excel-btn.small.secondary:has(.fa-arrow-left) i,
+.admin-layout .admin-main-content a.form-btn.secondary:has(.fa-arrow-left) i {
+  color: inherit !important;
+}
+
+/* ----------------------------------------------------------------------------
+   4. Form controls
+   -------------------------------------------------------------------------- */
+
+.admin-layout .admin-main-content input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']),
+.admin-layout .admin-main-content select,
+.admin-layout .admin-main-content textarea,
+.admin-layout .admin-main-content :is(.excel-input, .form-input, .filter-input, .search-input, .comment-input, .form-select) {
+  background-color: var(--at-surface) !important;
+  background-image: none !important;
+  color: var(--at-ink) !important;
+  border: 1px solid var(--at-line-strong) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+  font-size: 1rem !important;
+  line-height: 1.45 !important;
+}
+
+.admin-layout .admin-main-content input::placeholder,
+.admin-layout .admin-main-content textarea::placeholder {
+  color: #8b9bb0 !important;
+  opacity: 1;
+}
+
+.admin-layout .admin-main-content input:not([type='checkbox']):not([type='radio']):focus,
+.admin-layout .admin-main-content select:focus,
+.admin-layout .admin-main-content textarea:focus,
+.admin-layout .admin-main-content :is(.excel-input, .form-input, .filter-input, .search-input, .comment-input, .form-select):focus {
+  outline: none !important;
+  border-color: var(--at-cyan-deep) !important;
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.22) !important;
+}
+
+.admin-layout .admin-main-content input:disabled,
+.admin-layout .admin-main-content select:disabled,
+.admin-layout .admin-main-content textarea:disabled {
+  background-color: var(--at-surface-alt) !important;
+  color: var(--at-muted) !important;
+}
+
+.admin-layout .admin-main-content input[type='checkbox'],
+.admin-layout .admin-main-content input[type='radio'] {
+  accent-color: var(--at-cyan-deep);
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content label {
+  color: var(--at-body);
+}
+
+.admin-layout .admin-main-content :is(.form-group label, .form-field label, .excel-label) {
+  color: var(--at-muted) !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.03em;
+}
+
+.admin-layout .admin-main-content :is(
+  .form-group,
+  .form-field,
+  .search-box,
+  .filter-group
+) input,
+.admin-layout .admin-main-content :is(
+  .form-group,
+  .form-field,
+  .search-box,
+  .filter-group
+) select {
+  min-height: 40px;
+}
+
+/* ----------------------------------------------------------------------------
+   5. Tables
+   -------------------------------------------------------------------------- */
+
+.admin-layout .admin-main-content table {
+  border-collapse: collapse !important;
+  color: var(--at-body);
+}
+
+.admin-layout .admin-main-content table thead th {
+  background: var(--at-surface-alt) !important;
+  background-image: none !important;
+  color: var(--at-muted) !important;
+  border-bottom: 1px solid var(--at-line-strong) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 0.66rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.07em !important;
+  text-transform: uppercase;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content table tbody td {
+  border-bottom: 1px solid var(--at-line-soft) !important;
+  color: var(--at-body);
+}
+
+.admin-layout .admin-main-content table tbody tr:hover {
+  background-color: #f7fafc !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .table-container,
+  .table-responsive,
+  .table-wrapper,
+  .data-table-container,
+  .data-table-wrapper,
+  .students-table-container,
+  .results-table-container,
+  .results-table-wrapper,
+  .excel-table-container
+) {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+/* ----------------------------------------------------------------------------
+   6. Badges, chips, counts, tabs
+   -------------------------------------------------------------------------- */
+
+.admin-layout .admin-main-content :is(
+  [class$='-badge'],
+  [class$='-chip'],
+  .excel-card-count
+) {
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  background-image: none !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 0.64rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.admin-layout .admin-main-content .excel-card-count {
+  background: var(--at-cyan-soft) !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  color: var(--at-cyan-ink) !important;
+}
+
+.admin-layout .admin-main-content .dash-top-role {
+  background: var(--at-cyan-soft) !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  color: var(--at-cyan-ink) !important;
+  border-radius: 4px !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 0.62rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.06em;
+}
+
+.admin-layout .admin-main-content :is(.role-badge, .class-badge, .subject-badge, .module-badge, .more-badge) {
+  border-radius: 4px !important;
+}
+
+/* ----------------------------------------------------------------------------
+   7. Modals, dropdowns, flat notice boxes
+   -------------------------------------------------------------------------- */
+
+.admin-layout .admin-main-content :is(
+  .modal-content,
+  [class$='-modal-content'],
+  [class$='-modal-box'],
+  [class$='-modal-card']
+) {
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-line-strong) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .modal-overlay,
+  [class$='-modal-overlay'],
+  [class$='-modal-backdrop']
+) {
+  background: rgba(4, 10, 18, 0.72) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .modal-body,
+  [class$='-modal-body'],
+  [class$='-modal-footer']
+) {
+  background: transparent !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .ai-matters-upload,
+  .file-upload-zone,
+  .csv-upload-zone
+) {
+  background: var(--at-surface-alt) !important;
+  border: 1px dashed var(--at-line-strong) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .ai-matters-upload:hover,
+  .ai-matters-upload.drag-over,
+  .file-upload-zone:hover,
+  .csv-upload-zone:hover
+) {
+  background: var(--at-cyan-soft) !important;
+  border-color: var(--at-cyan-deep) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   8. Misc legacy backgrounds / accents used across older pages
+   -------------------------------------------------------------------------- */
+
+.admin-layout .admin-main-content :is(
+  .academic-year-info,
+  .text-muted,
+  .dash-top-sub,
+  .users-top-sub
+) {
+  color: var(--at-muted) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .position-preview,
+  .preview-item,
+  .csv-section,
+  .form-vvi-year-help,
+  .year-selection-empty,
+  .subjects-year-selection-empty
+) {
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .preview-item.highlight {
+  background: var(--at-cyan-soft) !important;
+  border-color: var(--at-cyan-deep) !important;
+  color: var(--at-cyan-ink) !important;
+}
+
+.admin-layout .admin-main-content .checkbox-label {
+  border: 1px solid var(--at-line) !important;
+  border-radius: 4px !important;
+  background: var(--at-surface);
+}
+
+.admin-layout .admin-main-content .checkbox-label:hover {
+  border-color: var(--at-cyan-deep) !important;
+  background: var(--at-surface-alt);
+}
+
+.admin-layout .admin-main-content .checkbox-input {
+  accent-color: var(--at-cyan-deep);
+}
+
+.admin-layout .admin-main-content :is(.dash-row--head, .dash-row--foot) {
+  background: var(--at-surface-alt) !important;
+  border-bottom: 1px solid var(--at-line) !important;
+}
+
+.admin-layout .admin-main-content :is(.dash-row--head span, .dash-row--foot span) {
+  color: var(--at-muted) !important;
+}
+
+.admin-layout .admin-main-content .dash-row-count,
+.admin-layout .admin-main-content .dash-row-num--total {
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .dash-row-year,
+.admin-layout .admin-main-content .dash-row-num {
+  color: var(--at-body) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   9. Mobile refinements
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 768px) {
+  .admin-layout .admin-main-content {
+    font-size: 15px !important;
+  }
+
+  .admin-layout .admin-main-content :is(
+    .dash-top,
+    .users-top,
+    .ai-matters-top,
+    [class$='-top']
+  ) {
+    gap: 0.65rem;
+  }
+
+  .admin-layout .admin-main-content :is(
+    .dash-stat,
+    .users-stat,
+    [class$='-stat'],
+    [class$='-card-item']
+  ) {
+    min-width: 0;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   10. Cross-page accent + selection card unification
+   -------------------------------------------------------------------------- */
+
+/* One accent across staff/admin pages: inline --accent palettes -> cyan */
+.admin-layout .admin-main-content {
+  --accent: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content [style*='--accent'] {
+  --accent: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content [style*='#999'],
+.admin-layout .admin-main-content [style*='153, 153, 153'] {
+  --accent: #8b9bb0 !important;
+}
+
+/* Pre-Form One modern theme variables */
+.admin-layout .admin-main-content :is(
+  .pre-form-one-page,
+  .pre-form-one-year-page,
+  .preform-one-registration-route,
+  .interview-subjects-page-container,
+  .continuing-subjects-page-container,
+  .pre-form-one-score-entry,
+  .promotion-page-container,
+  .preform-one-results-page-container
+) {
+  --accent: var(--at-cyan-deep) !important;
+  --pfo-bg: transparent;
+  --pfo-card: var(--at-surface);
+  --pfo-border: var(--at-line);
+  --pfo-divider: var(--at-line-soft);
+  --pfo-text: var(--at-ink);
+  --pfo-muted: var(--at-muted);
+  --pfo-fill: var(--at-surface-alt);
+  --pfo-focus: rgba(34, 211, 238, 0.22);
+}
+
+.admin-layout .admin-main-content .pre-form-one-year-lead {
+  color: var(--at-ink) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+}
+
+.admin-layout .admin-main-content .pre-form-one-year-subtitle {
+  color: var(--at-muted) !important;
+}
+
+.admin-layout .admin-main-content .pre-form-one-year-header {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+/* Icon tiles across selection / year / stat cards */
+.admin-layout .admin-main-content :is(
+  .dash-stat-icon,
+  .users-stat-icon,
+  .dash-guide-icon,
+  .action-selection-icon,
+  .dashboard-quick-icon,
+  [class$='-form-icon'],
+  [class$='-card-icon'],
+  [class$='-stat-icon'],
+  [class$='-type-icon'],
+  .score-type-icon,
+  .year-icon,
+  .navigation-icon,
+  .pre-form-one-year-header-icon,
+  .an-card-icon
+) {
+  background: var(--at-cyan-soft) !important;
+  background-image: none !important;
+  color: var(--at-cyan-deep) !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content :is(
+  [class$='-form-number'],
+  .subjects-form-number
+) {
+  color: var(--at-cyan-deep) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.admin-layout .admin-main-content :is(
+  [class$='-form-label'],
+  [class$='-form-desc'],
+  .action-selection-description
+) {
+  color: var(--at-muted) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .action-selection-title,
+  [class$='-form-title'],
+  [class$='-form-label']
+) {
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .action-selection-title,
+  [class$='-form-title']
+) {
+  color: var(--at-ink) !important;
+}
+
+/* Form cards keyed by data-form: drop rainbow colors for cyan */
+.admin-layout .admin-main-content [data-form] :is(
+  [class*='-form-icon'],
+  [class*='-form-number']
+) {
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content [data-form] [class*='-form-icon'] {
+  background: var(--at-cyan-soft) !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  border-radius: 4px !important;
+}
+
+/* All-forms button on analytics landing */
+.admin-layout .admin-main-content .an-all-btn {
+  min-height: 46px;
+  background: var(--at-cyan-deep) !important;
+  border: 1px solid var(--at-cyan-deep) !important;
+  border-radius: 4px !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .an-all-btn:hover {
+  background: var(--at-cyan-dark) !important;
+  border-color: var(--at-cyan-dark) !important;
+  color: #ffffff !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* Back buttons: consistently flat outline, higher specificity than page CSS */
+.admin-layout .admin-main-content :is(
+  .back-button,
+  [class$='-back-btn'],
+  .action-selection-back-btn,
+  .back-navigation-bottom .back-button,
+  .pre-form-one-year-header .back-button
+) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.45rem !important;
+  min-height: 38px !important;
+  padding: 0.55rem 0.95rem !important;
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  color: var(--at-body) !important;
+  border: 1px solid var(--at-line-strong) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+  font-size: 0.86rem !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0 !important;
+  text-decoration: none !important;
+  text-transform: none !important;
+  transform: none !important;
+  width: auto !important;
+  max-width: none !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .back-button,
+  [class$='-back-btn'],
+  .action-selection-back-btn,
+  .back-navigation-bottom .back-button,
+  .pre-form-one-year-header .back-button
+):hover {
+  background: var(--at-cyan-soft) !important;
+  color: var(--at-cyan-ink) !important;
+  border-color: var(--at-cyan-deep) !important;
+  transform: none !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .back-button,
+  [class$='-back-btn'],
+  .action-selection-back-btn,
+  .back-navigation-bottom .back-button,
+  .pre-form-one-year-header .back-button
+) i {
+  color: inherit !important;
+}
+
+/* ----------------------------------------------------------------------------
+   11. Page wrappers, status badges and FAQ/admin legacy polish
+   -------------------------------------------------------------------------- */
+
+/* Layout wrappers that merely happen to end in -card should stay flat canvas */
+.admin-layout .admin-main-content :is(
+  .action-selection-card,
+  .registration-card,
+  .subjects-card,
+  .stream-selection-card,
+  .year-selection-card,
+  .photo-selection-card,
+  .parish-selection-card
+) {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .registration-empty,
+.admin-layout .admin-main-content .stream-selection-empty,
+.admin-layout .admin-main-content .year-selection-empty {
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  color: var(--at-muted) !important;
+}
+
+/* Status / category badges */
+.admin-layout .admin-main-content :is(
+  .status-badge.active,
+  .status-badge.badge-active,
+  .badge-active
+) {
+  background: var(--at-cyan-soft) !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  color: var(--at-cyan-ink) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .status-badge.inactive,
+  .status-badge.badge-inactive,
+  .badge-inactive
+) {
+  background: var(--at-rose-soft) !important;
+  border: 1px solid var(--at-rose-line) !important;
+  color: var(--at-rose-dark) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .badge-warning,
+  .maintenance-badge--warning,
+  .maintenance-badge--danger,
+  .status-badge.pending,
+  .status-badge.warning
+) {
+  background: var(--at-amber-soft) !important;
+  border: 1px solid var(--at-amber-line) !important;
+  color: #92400e !important;
+}
+
+.admin-layout .admin-main-content .maintenance-badge--danger {
+  background: var(--at-rose-soft) !important;
+  border-color: var(--at-rose-line) !important;
+  color: var(--at-rose-dark) !important;
+}
+
+.admin-layout .admin-main-content .faqs-category-pill {
+  background: var(--at-surface-alt) !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 4px !important;
+  color: var(--at-body) !important;
+}
+
+.admin-layout .admin-main-content .an-card-badge {
+  background: var(--at-cyan-soft) !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  border-radius: 4px !important;
+  color: var(--at-cyan-ink) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 0.62rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase;
+}
+
+/* FAQ toolbar + small flat info strips */
+.admin-layout .admin-main-content :is(
+  .faqs-toolbar,
+  .faqs-stat
+) {
+  background: var(--at-surface-alt) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  color: var(--at-body) !important;
+}
+
+.admin-layout .admin-main-content .faqs-stat strong,
+.admin-layout .admin-main-content .faqs-order-cell {
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .faqs-question-cell {
+  color: var(--at-ink) !important;
+}
+
+.admin-layout .admin-main-content .faqs-answer-cell {
+  color: var(--at-body) !important;
+}
+
+/* Keep focused data tables from forcing wide scrollbars where possible */
+.admin-layout .admin-main-content .faqs-admin-page .table-container {
+  overflow-x: auto;
+}
+
+
+/* ----------------------------------------------------------------------------
+   12. Modal/table containers, badges, staff empty state, AI + admissions polish
+   -------------------------------------------------------------------------- */
+
+.admin-layout .admin-main-content :is(
+  .content-card,
+  [class$='-table-container']
+) {
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .role-badge,
+  .class-badge,
+  .subject-badge,
+  .module-badge,
+  .more-badge
+) {
+  background: var(--at-cyan-soft) !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  color: var(--at-cyan-ink) !important;
+}
+
+.admin-layout .admin-main-content :is(
+  .status-badge,
+  .admission-letters-status,
+  .priority-badge,
+  .pill-pending,
+  .pill-approved,
+  .pill-rejected
+) {
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content :is(.pill-pending, .pill-approved) {
+  background: var(--at-cyan-soft) !important;
+  color: var(--at-cyan-ink) !important;
+  border: 1px solid var(--at-cyan-line) !important;
+}
+
+.admin-layout .admin-main-content .pill-rejected {
+  background: var(--at-rose-soft) !important;
+  color: var(--at-rose-dark) !important;
+  border: 1px solid var(--at-rose-line) !important;
+}
+
+/* Staff profiles: flatten the legacy gradient hero / empty state */
+.admin-layout .admin-main-content .staff-profiles-page {
+  --staff-empty-accent: var(--at-cyan-deep);
+  --staff-empty-accent-soft: var(--at-cyan-soft);
+  --staff-empty-surface: var(--at-surface);
+  --staff-blue: var(--at-cyan-deep);
+  --staff-blue-light: var(--at-cyan-deep);
+  --staff-green: var(--at-teal);
+  --staff-red: var(--at-rose);
+  --staff-gray: var(--at-muted);
+  --staff-line: var(--at-line);
+  --staff-line-soft: var(--at-line-soft);
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-panel {
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-panel--error {
+  background: var(--at-rose-soft) !important;
+  border-color: var(--at-rose-line) !important;
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-panel__icon {
+  background: var(--at-cyan-soft) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-hero-ring {
+  background: var(--at-cyan-soft) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-hero-badge {
+  background: var(--at-cyan-deep) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+  animation: none !important;
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-hero-badge--b {
+  background: var(--at-teal) !important;
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-hint-card {
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-line) !important;
+  border-left: 3px solid var(--at-cyan-deep) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-hint-card:hover {
+  background: var(--at-surface-alt) !important;
+  border-color: var(--at-cyan-deep) !important;
+  border-left-color: var(--at-cyan-deep) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-hint-card__icon {
+  background: var(--at-cyan-soft) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  border-radius: 4px !important;
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-panel__title,
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-hint-card__label {
+  color: var(--at-ink) !important;
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-panel__text,
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-hint-card__hint {
+  color: var(--at-muted) !important;
+}
+
+.admin-layout .admin-main-content .staff-profiles-page .staff-empty-panel__cta--main {
+  box-shadow: none !important;
+}
+
+/* AI Matters */
+.admin-layout .admin-main-content .ai-matters-top-icon {
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content :is(.ai-matters-list, .ai-matters-msg-bubble) {
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .ai-matters-list,
+.admin-layout .admin-main-content .ai-matters-msg-bot .ai-matters-msg-bubble {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line) !important;
+  color: var(--at-body) !important;
+}
+
+.admin-layout .admin-main-content .ai-matters-list-item {
+  border-bottom-color: var(--at-line-soft) !important;
+}
+
+.admin-layout .admin-main-content .ai-matters-msg-user .ai-matters-msg-bubble {
+  background: var(--at-cyan-deep) !important;
+  border: 1px solid var(--at-cyan-deep) !important;
+  color: #ffffff !important;
+}
+
+.admin-layout .admin-main-content .ai-matters-form {
+  background: var(--at-surface) !important;
+  border-top: 1px solid var(--at-line) !important;
+}
+
+.admin-layout .admin-main-content .ai-matters-send {
+  background: var(--at-cyan-deep) !important;
+  border: 1px solid var(--at-cyan-deep) !important;
+  border-radius: 4px !important;
+  color: #ffffff !important;
+}
+
+.admin-layout .admin-main-content .ai-matters-send:hover:not(:disabled) {
+  background: var(--at-cyan-dark) !important;
+  border-color: var(--at-cyan-dark) !important;
+}
+
+.admin-layout .admin-main-content .ai-matters-upload {
+  background: var(--at-surface-alt) !important;
+}
+
+.admin-layout .admin-main-content .ai-matters-upload .fa-cloud-arrow-up,
+.admin-layout .admin-main-content .ai-matters-upload i {
+  color: var(--at-cyan-deep) !important;
+}
+
+@media (max-width: 1250px) {
+  .admin-layout .admin-main-content .ai-matters-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Admissions applications: wrap filter chips instead of crushing them */
+.admin-layout .admin-main-content .admissions-apps-page .admissions-filters {
+  gap: 0.65rem !important;
+}
+
+.admin-layout .admin-main-content .admissions-apps-page .admissions-status-chips {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 0.5rem !important;
+  min-width: 0;
+}
+
+.admin-layout .admin-main-content .admissions-apps-page .status-chip {
+  flex: 1 1 112px;
+  justify-content: center;
+  min-height: 42px !important;
+  border-radius: 4px !important;
+}
+
+.admin-layout .admin-main-content .admissions-apps-page .status-chip.active {
+  background: var(--at-cyan-soft) !important;
+  border-color: var(--at-cyan-deep) !important;
+  color: var(--at-cyan-ink) !important;
+}
+
+.admin-layout .admin-main-content .admissions-apps-page .status-chip .count,
+.admin-layout .admin-main-content .admissions-apps-page .status-chip.active .count {
+  background: var(--at-surface-alt) !important;
+  border-radius: 4px !important;
+  color: inherit !important;
+}
+
+.admin-layout .admin-main-content .admissions-apps-page :is(.apps-list-panel, .detail-panel) {
+  border-top-color: var(--at-cyan-deep) !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .admissions-apps-page .app-row.selected {
+  background: var(--at-cyan-soft) !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .admissions-apps-page .app-row.selected::before {
+  background: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .admissions-apps-page .app-row:hover {
+  background: var(--at-surface-alt) !important;
+}
+
+.admin-layout .admin-main-content .admissions-apps-page .page-title h1 {
+  color: var(--at-ink) !important;
+}
+
+.admin-layout .admin-main-content .admissions-apps-page .page-title p {
+  color: var(--at-muted) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   13. NECTA URLs, Pass IDs, analytics tracks, DTA, maintenance, misc. pages
+   -------------------------------------------------------------------------- */
+
+/* NECTA URLs: keep table readable with horizontal scroll instead of 1-char wrapping */
+.admin-layout .admin-main-content .necta-urls-page {
+  background: transparent !important;
+  color: var(--at-body) !important;
+}
+
+.admin-layout .admin-main-content .necta-urls-page :is(.excel-card, .excel-card-header, .excel-card-body, .necta-exam-section-header) {
+  background: var(--at-surface) !important;
+  color: var(--at-ink) !important;
+  border-color: var(--at-line) !important;
+  border-radius: 6px !important;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .necta-exam-section-header {
+  border-bottom: none !important;
+  border-radius: 6px 6px 0 0 !important;
+}
+
+.admin-layout .admin-main-content .necta-urls-page :is(.necta-exam-section-header, .excel-card-header) i {
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .necta-exam-table-frame {
+  border: 1px solid var(--at-line) !important;
+  border-radius: 0 0 6px 6px !important;
+  overflow-x: auto !important;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .excel-table {
+  min-width: 980px;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .excel-table th {
+  background: var(--at-surface-alt) !important;
+  color: var(--at-muted) !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 0.68rem !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .excel-table td {
+  color: var(--at-body) !important;
+  border-bottom-color: var(--at-line-soft) !important;
+  vertical-align: top;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .url-cell {
+  min-width: 340px;
+  max-width: 440px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.admin-layout .admin-main-content .necta-urls-page :is(.necta-url-link, .necta-url-link--muted) {
+  color: var(--at-cyan-deep) !important;
+  word-break: normal !important;
+  overflow-wrap: anywhere;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .necta-row-hint {
+  color: var(--at-muted) !important;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .excel-btn.primary {
+  background: var(--at-cyan-deep) !important;
+  border-color: var(--at-cyan-deep) !important;
+  color: #ffffff !important;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .excel-btn.primary i {
+  color: #ffffff !important;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .excel-btn.primary:hover:not(:disabled) {
+  background: var(--at-cyan-dark) !important;
+  border-color: var(--at-cyan-dark) !important;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .action-btn {
+  border-color: var(--at-line) !important;
+  border-radius: 4px !important;
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .necta-urls-page .action-btn i {
+  color: inherit !important;
+}
+
+/* Pass ID management: line-based legacy layout brought onto tech palette */
+.admin-layout .admin-main-content .pass-id-management-page {
+  --pass-line: var(--at-line);
+  --pass-bg: var(--at-surface);
+  --pass-text: var(--at-body);
+  background: transparent !important;
+  color: var(--at-body) !important;
+  font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .pass-id-root-card {
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  background: var(--at-surface) !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .excel-card-header {
+  background: var(--at-surface) !important;
+  border-bottom: 1px solid var(--at-line) !important;
+  color: var(--at-ink) !important;
+  font-weight: 600 !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page :is(.excel-card-header i, .form-card-header i) {
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .excel-card-body {
+  background: transparent !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .form-card {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .form-card:hover {
+  border-color: var(--at-cyan-deep) !important;
+  background: var(--at-surface-alt) !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .form-card-header {
+  background: var(--at-surface) !important;
+  border-bottom: 1px solid var(--at-line) !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .form-card-header h3 {
+  color: var(--at-ink) !important;
+  font-weight: 600 !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .form-card-placeholder i {
+  color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .form-card-placeholder p {
+  color: var(--at-body) !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .excel-btn {
+  border: 1px solid var(--at-line) !important;
+  border-radius: 4px !important;
+  background: var(--at-surface) !important;
+  color: var(--at-ink) !important;
+  min-height: 40px !important;
+  font-weight: 500 !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .excel-btn.primary,
+.admin-layout .admin-main-content .pass-id-management-page .excel-btn.secondary {
+  background: var(--at-cyan-deep) !important;
+  border-color: var(--at-cyan-deep) !important;
+  color: #ffffff !important;
+}
+
+.admin-layout .admin-main-content .pass-id-management-page .excel-btn.primary i,
+.admin-layout .admin-main-content .pass-id-management-page .excel-btn.secondary i {
+  color: #ffffff !important;
+}
+
+/* Analytics track selection cards */
+.admin-layout .admin-main-content .an-ts-page {
+  background: transparent !important;
+}
+
+.admin-layout .admin-main-content .an-ts-top {
+  border-bottom-color: var(--at-line) !important;
+}
+
+.admin-layout .admin-main-content .an-ts-title {
+  color: var(--at-ink) !important;
+}
+
+.admin-layout .admin-main-content .an-ts-sub {
+  color: var(--at-muted) !important;
+}
+
+.admin-layout .admin-main-content .an-ts-back {
+  border: 1px solid var(--at-line) !important;
+  border-radius: var(--at-radius) !important;
+  background: var(--at-surface) !important;
+  color: var(--at-ink) !important;
+}
+
+.admin-layout .admin-main-content .an-ts-back:hover {
+  border-color: var(--at-cyan-deep) !important;
+  color: var(--at-cyan-deep) !important;
+  background: var(--at-cyan-soft) !important;
+}
+
+.admin-layout .admin-main-content .an-ts-card {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: var(--at-radius) !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, background 0.15s ease !important;
+}
+
+.admin-layout .admin-main-content .an-ts-card:hover {
+  background: var(--at-surface-alt) !important;
+  border-color: var(--at-cyan-deep) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.admin-layout .admin-main-content .an-ts-card:active {
+  transform: none !important;
+}
+
+.admin-layout .admin-main-content .an-ts-icon {
+  background: var(--at-cyan-soft) !important;
+  color: var(--at-cyan-deep) !important;
+  border: 1px solid var(--at-cyan-line) !important;
+  border-radius: 4px !important;
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.admin-layout .admin-main-content .an-ts-card:hover .an-ts-icon {
+  transform: none !important;
+}
+
+.admin-layout .admin-main-content .an-ts-label {
+  color: var(--at-ink) !important;
+}
+
+.admin-layout .admin-main-content .an-ts-desc {
+  color: var(--at-muted) !important;
+}
+
+.admin-layout .admin-main-content .an-ts-arrow {
+  color: var(--at-muted) !important;
+}
+
+.admin-layout .admin-main-content .an-ts-card:hover .an-ts-arrow {
+  color: var(--at-cyan-deep) !important;
+  transform: none !important;
+}
+
+/* DTA monitor filters */
+.admin-layout .admin-main-content .dta-monitor-page {
+  background: transparent !important;
+}
+
+.admin-layout .admin-main-content .dta-monitor-page .filter-bar {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: var(--at-radius) !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .dta-stat {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: var(--at-radius) !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .dta-stat:hover {
+  border-color: var(--at-cyan-deep) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Maintenance mode choices */
+.admin-layout .admin-main-content .maintenance-mode {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: var(--at-radius) !important;
+}
+
+.admin-layout .admin-main-content .maintenance-mode:hover {
+  border-color: var(--at-cyan-deep) !important;
+  background: var(--at-surface-alt) !important;
+}
+
+.admin-layout .admin-main-content .maintenance-mode.is-selected {
+  background: var(--at-cyan-soft) !important;
+  border-color: var(--at-cyan-deep) !important;
+}
+
+.admin-layout .admin-main-content .maintenance-mode-title {
+  color: var(--at-ink) !important;
+}
+
+.admin-layout .admin-main-content .maintenance-mode-text {
+  color: var(--at-muted) !important;
+}
+
+/* User commands stat cards */
+.admin-layout .admin-main-content .user-commands-stat-card {
+  background: var(--at-surface) !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: var(--at-radius) !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .user-commands-stat-card:hover {
+  border-color: var(--at-cyan-deep) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Department contacts sticky form footer gradient */
+.admin-layout .admin-main-content .department-contacts-form-actions,
+.admin-layout .admin-main-content .form-actions {
+  background: var(--at-surface) !important;
+  background-image: none !important;
+  border-top: 1px solid var(--at-line) !important;
+}
+
+/* Branding logo/stamp/authority preview + upload boxes */
+.admin-layout .admin-main-content :is(.logo-preview, .upload-area, .upload-area-small, .signature-preview-compact, .signature-section-hint) {
+  background: var(--at-surface-alt) !important;
+  background-image: none !important;
+  border: 1px solid var(--at-line) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.admin-layout .admin-main-content .upload-area,
+.admin-layout .admin-main-content .upload-area-small {
+  border-style: dashed !important;
+}
+
+.admin-layout .admin-main-content .upload-area:hover,
+.admin-layout .admin-main-content .upload-area-small:hover {
+  border-color: var(--at-cyan-deep) !important;
+  background: var(--at-cyan-soft) !important;
+}
+
+.admin-layout .admin-main-content .upload-area i,
+.admin-layout .admin-main-content .upload-area-small i {
+  color: var(--at-cyan-deep) !important;
+}
+
+/* Database backups empty state */
+.admin-layout .admin-main-content .backups-empty {
+  background: var(--at-surface) !important;
+  border: 1px dashed var(--at-line) !important;
+  border-radius: var(--at-radius) !important;
+  box-shadow: none !important;
+  color: var(--at-muted) !important;
+}
+
+/* Keep news/promotion tables from squeezing columns into letter stacks */
+.admin-layout .admin-main-content .news-admin-page .excel-table,
+.admin-layout .admin-main-content .promotion-page .excel-table {
+  min-width: 760px;
+}
+
+/* ----------------------------------------------------------------------------
+   14. Pre-Form One registration form grid: wrap fields instead of clipping
+   -------------------------------------------------------------------------- */
+.admin-layout .admin-main-content .preform-one-registration-route .registration-form-grid {
+  grid-auto-flow: row !important;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+  grid-auto-columns: unset !important;
+  align-items: end;
+}
+
+.admin-layout .admin-main-content .preform-one-registration-route .registration-form-grid .form-field,
+.admin-layout .admin-main-content .preform-one-registration-route .registration-form-grid .form-group {
+  min-width: 0;
+}
+
+.admin-layout .admin-main-content .preform-one-registration-route .registration-form-grid :is(.form-input, select, input, textarea) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .admin-layout .admin-main-content .preform-one-registration-route .registration-form-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Page header cards that still carry a soft shadow / large radius */
+.admin-layout .admin-main-content .registration-page-header {
+  border-radius: var(--at-radius) !important;
+  box-shadow: none !important;
+}
+
+/* News table: give title column breathing room inside horizontal scroll */
+.admin-layout .admin-main-content .news-page .excel-table {
+  min-width: 920px !important;
+}
+
+.admin-layout .admin-main-content .news-page .excel-table tbody td:nth-child(2) {
+  min-width: 190px;
+}
+
+.admin-layout .admin-main-content .news-page .excel-table tbody td:nth-child(3) {
+  min-width: 240px;
+}
+} /* end @media screen */

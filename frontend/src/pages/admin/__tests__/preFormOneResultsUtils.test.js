@@ -142,14 +142,14 @@ describe('calculateInterviewMetrics', () => {
     expect(metrics.average).toBe(71);
   });
 
-  it('keeps showing a fail row for a student with no usable score', () => {
+  it('shows no result when a student has no usable score', () => {
     const metrics = calculateInterviewMetrics({ ENG: null, MATH: '' }, subjects('ENG', 'MATH'));
 
     expect(metrics).toEqual({
       total_marks: 0,
       average: 0,
-      grade: 'F',
-      remarks: 'HAJACHAGULIWA',
+      grade: '-',
+      remarks: '-',
     });
   });
 });
@@ -193,14 +193,14 @@ describe('calculateContinuingMetrics', () => {
     });
   });
 
-  it('keeps showing a fail row for a student with no usable score', () => {
+  it('shows no result when a student has no usable score', () => {
     const metrics = calculateContinuingMetrics({ ENG: null, MATH: '' }, subjects('ENG', 'MATH'));
 
     expect(metrics).toEqual({
       total_marks: 0,
       average: 0,
-      grade: 'F',
-      remarks: 'Feli',
+      grade: '-',
+      remarks: '-',
     });
   });
 });

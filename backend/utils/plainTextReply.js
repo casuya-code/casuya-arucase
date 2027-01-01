@@ -4,7 +4,14 @@ function toPlainTextReply(text) {
   let s = String(text);
 
   // Links: [label](url) → label, and bare "🔗 " decoration
-  s = s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  // Keep the URL visible so the chat UI can render it clickable.
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
+    const cleanUrl = String(url || '').trim();
+    const cleanLabel = String(label || '').trim();
+    if (!cleanUrl) return cleanLabel;
+    if (!cleanLabel || cleanLabel === cleanUrl) return cleanUrl;
+    return `${cleanLabel} (${cleanUrl})`;
+  });
   s = s.replace(/🔗\s*/g, '');
 
   // Emphasis / code / headings
@@ -13,6 +20,10 @@ function toPlainTextReply(text) {
   s = s.replace(/\*([^*\n]+)\*/g, '$1');
   s = s.replace(/`([^`]+)`/g, '$1');
   s = s.replace(/^#{1,6}\s+/gm, '');
+
+  // Guard against stray regex-like punctuation around currency labels
+  // (e.g. "Tshs.?1,800,000/=") leaking into model replies.
+  s = s.replace(/\b(TShs?|Tshs?|TZS|Tzs)\.\?\s*(?=[\d,])/g, '$1 ');
 
   // Tidy whitespace so replies read like a person wrote them
   s = s.replace(/\r\n?/g, '\n');

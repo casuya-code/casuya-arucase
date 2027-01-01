@@ -5,6 +5,21 @@
  * answer the question first, then give one clear next step.
  */
 
+const {
+  todayIso,
+  extractDatesFromText,
+  formatIsoLong,
+  compareIso,
+  OPENING_CONTEXT_RE,
+} = require('./openingDates');
+const {
+  PRE_FORM_ONE_FEE,
+  PRE_FORM_ONE_FEE_EN,
+  PRE_FORM_ONE_FEE_SW,
+  PRE_FORM_ONE_JOINING_NOTE_EN,
+  PRE_FORM_ONE_JOINING_NOTE_SW,
+} = require('./preFormOnePolicy');
+
 function getPublicSiteUrl() {
   const raw =
     process.env.FRONTEND_URL ||
@@ -93,55 +108,266 @@ function feeSection(knowledgeBase = '') {
   return kb.slice(start, end > start ? end : undefined);
 }
 
-function extractFeeFacts(knowledgeBase = '') {
-  const kb = String(knowledgeBase);
-  const fees = feeSection(kb);
-  const formFiveBlock = (fees.match(/FORM V[^\n]*\n([\s\S]{0,900})/i) || [])[1] || '';
+function latestFeesSection(knowledgeBase = '') {
+  const text = String(knowledgeBase || '');
+  const start = text.search(/^=== LATEST OFFICIAL FEES ANNOUNCEMENTS/m);
+  if (start < 0) return '';
+  const rest = text.slice(start);
+  const endMatch = rest.slice(1).match(/\n(?:Public page \/school-fee|AI Matters file |=== )/);
+  return endMatch ? rest.slice(0, endMatch.index + 1) : rest;
+}
+
+/** Parse the newest official fee notices out of the knowledge base. */
+function parseLatestFeeGroups(knowledgeBase = '') {
+  const section = latestFeesSection(knowledgeBase);
+  if (!section) return [];
+  const lines = section.split(/\r?\n/);
+  const groups = [];
+  let current = null;
+  for (let i = 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    const header = line.match(/^---\s+(.*?)\s+---$/);
+    if (header) {
+      const parts = header[1].split(' / ').map((part) => part.trim());
+      const level = parts[0] || '';
+      const stream = (parts[1] || '').replace(/^Stream\s+/i, '');
+      const year = Number(parts[2]) || 0;
+      const term = parts[3] || '';
+      current = { level, stream, year, term, lines: [] };
+      groups.push(current);
+      continue;
+    }
+    if (current) current.lines.push(line);
+  }
+  return groups;
+}
+
+function pickAmount(text, patterns) {
+  for (const re of patterns) {
+    const m = String(text || '').match(re);
+    if (m && m[1]) return m[1].replace(/,/g, '');
+  }
+  return '';
+}
+
+function formatMoney(value) {
+  const digits = String(value || '').replace(/[^\d]/g, '');
+  if (!digits) return '';
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function nearestIndex(text, re, from) {
+  let best = Infinity;
+  const global = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`);
+  let m;
+  while ((m = global.exec(text))) {
+    const distance = Math.abs(m.index - from);
+    if (distance < best) best = distance;
+  }
+  return best;
+}
+
+function extractAccounts(text) {
+  const source = String(text || '');
+  let tuitionAccount = '';
+  let constructionAccount = '';
+  const numberRe = /\b\d{9,}\b/g;
+  let m;
+  while ((m = numberRe.exec(source))) {
+    const number = m[0];
+    if (number === tuitionAccount || number === constructionAccount) continue;
+    // Look within the surrounding notice window (±140 chars) to identify the
+    // account from the nearest bank/label keyword. Handles announcements where
+    // both the tuition and construction account appear in the same paragraph.
+    const start = Math.max(0, m.index - 140);
+    const end = Math.min(source.length, m.index + m[0].length + 90);
+    const context = source.slice(start, end).toLowerCase();
+    const pos = m.index - start;
+    const nbcDist = nearestIndex(context, /nbc/, pos);
+    const crdbDist = nearestIndex(context, /crdb/, pos);
+    const ujenziDist = nearestIndex(context, /ujenzi|construction/, pos);
+    const adaDist = nearestIndex(context, /\bada\b|tuition/, pos);
+
+    let kind = '';
+    if (Number.isFinite(nbcDist) || Number.isFinite(crdbDist)) {
+      kind = crdbDist < nbcDist ? 'construction' : 'tuition';
+    } else if (Number.isFinite(ujenziDist) || Number.isFinite(adaDist)) {
+      kind = ujenziDist < adaDist ? 'construction' : 'tuition';
+    }
+
+    if (kind === 'construction' && !constructionAccount) {
+      constructionAccount = number;
+    } else if (kind === 'tuition' && !tuitionAccount) {
+      tuitionAccount = number;
+    } else if (kind === 'construction' && !tuitionAccount && crdbDist < nbcDist) {
+      // Duplicate construction number; leave for the next account.
+    }
+  }
+  return { tuitionAccount, constructionAccount };
+}
+
+function parseFeeGroup(group) {
+  const text = (group.lines || []).join('\n');
+  const accounts = extractAccounts(text);
+  const construction = pickAmount(text, [
+    /ujenzi[^.\n]{0,90}?(?:Tshs?\.?|Tzs\.?|TShs\.?)\s*([\d,]{6,})/i,
+    /(?:Tshs?\.?|Tzs\.?|TShs\.?)\s*([\d,]{6,})\/=\s*kwa kila mwanafunzi[^\n]{0,60}(?:ujenzi|mwaka)/i,
+  ]);
   return {
-    preFormTuition: pickFirst(kb, [
-      /TZS\s*([\d,]{6,})\s*\(Pre-Form One\)/i,
-      /Pre-Form One[^\n]*?TZS\s*([\d,]{6,})/i,
-      /Pre-Form One[^\n]*?Tshs?\.?\s*([\d,]{6,})/i,
-      /Pre-Form One[^\n]*?([\d,]{7,})\/=?/i,
+    amount: pickAmount(text, [
+      /Ada(?:\s+ya\s+Mwaka)?\s*(?:ni|:|-)?\s*(?:Tshs?\.?|Tzs\.?|TShs\.?)\s*([\d,]{6,})/i,
+      /Lipa\s+yote\s*\(?\s*([\d,]{6,})/i,
+      /(?:Tshs?\.?|Tzs\.?)\s*([\d,]{6,})\/=\s*kwa mwaka/i,
     ]),
-    formOneTuition: pickFirst(fees, [
-      /Ada ni Tshs?\.?\s*([\d,]{7,})\/=\s*kwa mwaka/i,
-      /Tshs?\.?\s*([\d,]{7,})\/=\s*kwa mwaka/i,
-      /TZS\s*([\d,]{7,})\s*\(Form One\)/i,
+    half: pickAmount(text, [
+      /nusu\s*\(?\s*(?:Tshs?\.?|Tzs\.?)?\s*([\d,]{6,})/i,
+      /au\s+nusu\s*\(?\s*(?:Tshs?\.?|Tzs\.?)?\s*([\d,]{6,})/i,
     ]),
-    formFiveTuition: pickFirst(formFiveBlock, [
-      /Ada ni Tshs?\.?\s*([\d,]{7,})\/=\s*kwa mwaka/i,
-      /Tshs?\.?\s*([\d,]{7,})\/=\s*kwa mwaka/i,
-    ]) || pickFirst(fees, [
-      /TZS\s*([\d,]{7,})\s*\((?:full|kamili)\)/i,
+    construction,
+    idFee: pickAmount(text, [
+      /([\d,]{4,})\s*\/?=?\s*(?:kwa ajili ya\s*)?KITAMBULISHO/i,
+      /KITAMBULISHO[^\d]{0,20}([\d,]{4,})/i,
     ]),
-    formFiveHalf: pickFirst(formFiveBlock, [
-      /nusu\s*\(\s*Tshs?\.?\s*([\d,]{7,})\/=/i,
-      /nusu\s*\(\s*([\d,]{7,})/i,
-    ]),
-    construction: pickFirst(fees, [
-      /Fedha za Ujenzi[^\n]*?Tshs?\.?\s*([\d,]{6,})\/=\s*kwa kila mwanafunzi kwa mwaka/i,
-      /Tshs?\.?\s*([\d,]{6,})\/=\s*kwa kila mwanafunzi kwa mwaka/i,
-      /TZS\s*([\d,]{6,})\s*\(annual/i,
-    ]),
-    tuitionAccount: pickFirst(fees, [
-      /NBC[^\n]*?namba\s*(\d{6,})/i,
-      /akaunti ya Shule[^\n]*?namba\s*(\d{6,})/i,
-      /namba\s+(\d{9,})/i,
-    ]),
-    constructionAccount: pickFirst(fees, [
-      /CRDB[^\n]*?namba\s*(\d{6,})/i,
-      /akaunti ya ujenzi[^\n]*?namba\s*(\d{6,})/i,
-    ]),
+    tuitionAccount: accounts.tuitionAccount,
+    constructionAccount: accounts.constructionAccount,
+    noCash: /fedha\s+taslimu|hatupokei\s+fedha/i.test(text),
+    source: `${group.level} ${group.stream} ${group.year} ${group.term}`.trim(),
   };
 }
 
-function extractOpeningDate(knowledgeBase = '') {
-  return pickFirst(knowledgeBase, [
-    /tarehe\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})/i,
-    /(?:opening|reporting)\s+date[^\n]*?(\d{1,2}\s+[A-Za-z]+\s+\d{4})/i,
-    /wanafunzi watafungua shule tarehe\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})/i,
+const FEE_LEVEL_ORDER = {
+  'PRE-FORM ONE': 0,
+  'FORM I': 1,
+  'FORM II': 2,
+  'FORM III': 3,
+  'FORM IV': 4,
+  'FORM V': 5,
+  'FORM VI': 6,
+};
+
+function canonicalFeeLevel(level) {
+  const upper = String(level || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  if (upper.includes('PRE')) return 'PRE-FORM ONE';
+  if (upper === 'FORM I' || upper === 'FORM 1') return 'FORM I';
+  if (upper === 'FORM II' || upper === 'FORM 2') return 'FORM II';
+  if (upper === 'FORM III' || upper === 'FORM 3') return 'FORM III';
+  if (upper === 'FORM IV' || upper === 'FORM 4') return 'FORM IV';
+  if (upper === 'FORM V' || upper === 'FORM 5') return 'FORM V';
+  if (upper === 'FORM VI' || upper === 'FORM 6') return 'FORM VI';
+  return upper;
+}
+
+function extractFeeFacts(knowledgeBase = '') {
+  const kb = String(knowledgeBase);
+  const fees = feeSection(kb);
+  const levels = {};
+
+  const groups = parseLatestFeeGroups(kb);
+  // For classes with streams, prefer the general/representative notice (ALL,
+  // A, NA) so e.g. Form V reports the standard fee rather than one programme.
+  const preferred = ['ALL', 'A', 'NA', 'EGM', 'HGL', 'HGE', 'PCB', 'PCM', 'PGM'];
+  const streamRank = (stream) => {
+    const idx = preferred.indexOf(String(stream || '').toUpperCase());
+    return idx === -1 ? 99 : idx;
+  };
+  groups.sort((a, b) => {
+    const order = (FEE_LEVEL_ORDER[canonicalFeeLevel(a.level)] ?? 50) - (FEE_LEVEL_ORDER[canonicalFeeLevel(b.level)] ?? 50);
+    if (order) return order;
+    return streamRank(a.stream) - streamRank(b.stream);
+  });
+
+  for (const group of groups) {
+    const key = canonicalFeeLevel(group.level);
+    const parsed = parseFeeGroup(group);
+    if (!parsed.amount) continue;
+    if (!levels[key] || streamRank(group.stream) < levels[key]._rank) {
+      levels[key] = { ...parsed, _rank: streamRank(group.stream) };
+    }
+  }
+
+  const oldPreForm = pickFirst(kb, [
+    /TZS\s*([\d,]{6,})\s*\(Pre-Form One\)/i,
+    /Pre-Form One[^\n]*?TZS\s*([\d,]{6,})/i,
+    /Pre-Form One[^\n]*?Tshs?\.?\s*([\d,]{6,})/i,
+    /Pre-Form One[^\n]*?([\d,]{7,})\/=?/i,
   ]);
+  const oldFormOne = pickFirst(fees, [
+    /Ada ni Tshs?\.?\s*([\d,]{7,})\/=\s*kwa mwaka/i,
+    /Tshs?\.?\s*([\d,]{7,})\/=\s*kwa mwaka/i,
+    /TZS\s*([\d,]{7,})\s*\(Form One\)/i,
+  ]);
+  const oldFormFive = pickFirst(fees, [
+    /FORM V[\s\S]{0,500}?Tshs?\.?\s*([\d,]{7,})\/=\s*kwa mwaka/i,
+    /TZS\s*([\d,]{7,})\s*\((?:full|kamili)\)/i,
+  ]);
+  const oldConstruction = pickFirst(fees, [
+    /Fedha za Ujenzi[^\n]*?Tshs?\.?\s*([\d,]{6,})\/=\s*kwa kila mwanafunzi kwa mwaka/i,
+    /Tshs?\.?\s*([\d,]{6,})\/=\s*kwa kila mwanafunzi kwa mwaka/i,
+    /TZS\s*([\d,]{6,})\s*\(annual/i,
+  ]);
+  const oldAccounts = extractAccounts(fees);
+
+  const ensureLevel = (key, fallbackAmount, extra = {}) => {
+    if (!levels[key] && fallbackAmount) {
+      levels[key] = {
+        amount: fallbackAmount,
+        construction: oldConstruction,
+        tuitionAccount: oldAccounts.tuitionAccount,
+        constructionAccount: oldAccounts.constructionAccount,
+        ...extra,
+      };
+    }
+  };
+  ensureLevel('PRE-FORM ONE', oldPreForm);
+  ensureLevel('FORM I', oldFormOne);
+  ensureLevel('FORM V', oldFormFive);
+
+  const preForm = levels['PRE-FORM ONE'] || {};
+  const formOne = levels['FORM I'] || {};
+  const formFive = levels['FORM V'] || {};
+
+  return {
+    levels,
+    preFormTuition: preForm.amount || oldPreForm,
+    preFormConstruction: preForm.construction || oldConstruction,
+    preFormIdFee: preForm.idFee || '',
+    formOneTuition: formOne.amount || oldFormOne,
+    formFiveTuition: formFive.amount || oldFormFive,
+    formFiveHalf: formFive.half || '',
+    construction: formOne.construction || oldConstruction,
+    tuitionAccount:
+      formOne.tuitionAccount || preForm.tuitionAccount || oldAccounts.tuitionAccount,
+    constructionAccount:
+      formOne.constructionAccount ||
+      preForm.constructionAccount ||
+      oldAccounts.constructionAccount,
+  };
+}
+
+function extractOpeningInfo(knowledgeBase = '') {
+  const kb = String(knowledgeBase || '');
+  const statusMatch = kb.match(/^Status:\s*(upcoming|passed|not published)\s*$/im);
+  const isoMatch = kb.match(/^Opening date \(ISO\):\s*(\d{4}-\d{2}-\d{2})\s*$/im);
+  if (isoMatch) {
+    return {
+      iso: isoMatch[1],
+      status: (statusMatch?.[1] || (isoMatch[1] >= todayIso() ? 'upcoming' : 'passed')).toLowerCase(),
+    };
+  }
+
+  // Fallback for older/context-free knowledge bases: only read dates on lines
+  // that actually talk about school opening/reporting.
+  const found = new Set();
+  for (const line of kb.split(/\r?\n/)) {
+    if (!OPENING_CONTEXT_RE.test(line)) continue;
+    for (const hit of extractDatesFromText(line)) found.add(hit.iso);
+  }
+  if (!found.size) return { iso: '', status: 'not published' };
+  const today = todayIso();
+  const sorted = [...found].sort((a, b) => compareIso(a, b, today));
+  const future = sorted.filter((iso) => iso >= today);
+  if (future.length) return { iso: future[0], status: 'upcoming' };
+  return { iso: sorted[0], status: 'passed' };
 }
 
 function extractLocation(knowledgeBase = '', lang = 'en') {
@@ -370,120 +596,170 @@ function buildWebsiteReply(lang) {
   );
 }
 
+const FEE_LEVEL_LABELS = {
+  'PRE-FORM ONE': { en: 'Pre-Form One', sw: 'Pre-Form One' },
+  'FORM I': { en: 'Form One', sw: 'Kidato cha Kwanza' },
+  'FORM II': { en: 'Form Two', sw: 'Kidato cha Pili' },
+  'FORM III': { en: 'Form Three', sw: 'Kidato cha Tatu' },
+  'FORM IV': { en: 'Form Four', sw: 'Kidato cha Nne' },
+  'FORM V': { en: 'Form Five', sw: 'Kidato cha Tano' },
+  'FORM VI': { en: 'Form Six', sw: 'Kidato cha Sita' },
+};
+
+function detectFeeLevel(message) {
+  const text = String(message || '').toLowerCase();
+  if (/pre.?form|preform/.test(text)) return 'PRE-FORM ONE';
+  if (/form\s*(?:six|6)\b|kidato\s*cha\s*sita/.test(text)) return 'FORM VI';
+  if (/form\s*(?:five|5)\b|kidato\s*cha\s*tano/.test(text)) return 'FORM V';
+  if (/form\s*(?:four|4|iv)\b|kidato\s*cha\s*nne/.test(text)) return 'FORM IV';
+  if (/form\s*(?:three|3|iii)\b|kidato\s*cha\s*tatu/.test(text)) return 'FORM III';
+  if (/form\s*(?:two|2|ii)\b|kidato\s*cha\s*pili/.test(text)) return 'FORM II';
+  if (/form\s*(?:one|1|i)\b|kidato\s*cha\s*kwanza/.test(text)) return 'FORM I';
+  return '';
+}
+
 function buildFeesReply(userMessage, lang, knowledgeBase) {
   const site = getPublicSiteUrl();
   const facts = extractFeeFacts(knowledgeBase);
-  const wantsFormFive = /form\s*(five|5)|kidato\s*cha\s*tano/i.test(userMessage);
-  const wantsPreForm = /pre.?form/i.test(userMessage);
-  const wantsFormOne = /form\s*(one|1)|kidato\s*cha\s*kwanza/i.test(userMessage);
-  const asksHowToPay = /pay|payment|malipo|kulipa|ninalipa|nilipie|lipa/i.test(userMessage);
+  const detected = detectFeeLevel(userMessage);
+  const money = (value) => {
+    const formatted = formatMoney(value);
+    if (!formatted) return '';
+    return lang === 'en' ? `TZS ${formatted}` : `Tsh ${formatted}`;
+  };
+  const labelFor = (key) => (FEE_LEVEL_LABELS[key] ? FEE_LEVEL_LABELS[key][lang] : key);
 
-  const money = (value) => (lang === 'en' ? `TZS ${value}` : `Tsh ${value}`);
-  const amountBits = [];
+  const selected =
+    detected && facts.levels[detected] && facts.levels[detected].amount
+      ? { key: detected, facts: facts.levels[detected] }
+      : null;
 
-  if (wantsFormFive) {
-    if (facts.formFiveTuition) {
-      amountBits.push(
-        t(
-          lang,
-          `Form Five tuition is ${money(facts.formFiveTuition)} per year`,
-          `Ada ya Kidato cha Tano ni ${money(facts.formFiveTuition)} kwa mwaka`
-        ) +
-          (facts.formFiveHalf
-            ? t(
-                lang,
-                `, or ${money(facts.formFiveHalf)} if you pay half`,
-                `, au ${money(facts.formFiveHalf)} kama unalipa nusu`
-              )
-            : '')
-      );
-    }
-  } else if (wantsPreForm) {
-    if (facts.preFormTuition) {
-      amountBits.push(
-        t(
-          lang,
-          `Pre-Form One costs ${money(facts.preFormTuition)} for the whole programme`,
-          `Pre-Form One ni ${money(facts.preFormTuition)} kwa muda wote wa programu`
-        )
-      );
-    }
-  } else if (wantsFormOne) {
-    if (facts.formOneTuition) {
-      amountBits.push(
-        t(
-          lang,
-          `Form One tuition is ${money(facts.formOneTuition)} per year`,
-          `Ada ya Kidato cha Kwanza ni ${money(facts.formOneTuition)} kwa mwaka`
-        )
-      );
-    }
+  if (detected === 'PRE-FORM ONE') {
+    return t(
+      lang,
+      `The Pre-Form One fee is ${money(PRE_FORM_ONE_FEE)}. ${PRE_FORM_ONE_JOINING_NOTE_EN} Admissions details: ${site}/admissions`,
+      `Ada ya Pre-Form One ni ${money(PRE_FORM_ONE_FEE)}. ${PRE_FORM_ONE_JOINING_NOTE_SW} Maelezo ya udahili: ${site}/admissions`
+    );
+  }
+
+  let reply = '';
+
+  if (selected) {
+    const half = selected.facts.half ? money(selected.facts.half) : '';
+    reply = t(
+      lang,
+      `Under the current school notice, ${labelFor(selected.key)} tuition is ${money(selected.facts.amount)} per year${half ? ` (or ${half} if paying half)` : ''}.`,
+      `Kwa tangazo la sasa la shule, ada ya ${labelFor(selected.key)} ni ${money(selected.facts.amount)} kwa mwaka${half ? ` (au ${half} kama unalipa nusu)` : ''}.`
+    );
   } else {
-    if (facts.formOneTuition) {
-      amountBits.push(
-        t(
-          lang,
-          `Form One tuition is ${money(facts.formOneTuition)} per year`,
-          `Ada ya Kidato cha Kwanza ni ${money(facts.formOneTuition)} kwa mwaka`
-        )
-      );
-    }
-    if (facts.preFormTuition) {
-      amountBits.push(
-        t(
-          lang,
-          `Pre-Form One is ${money(facts.preFormTuition)} for the whole programme`,
-          `Pre-Form One ni ${money(facts.preFormTuition)} kwa muda wote wa programu`
-        )
-      );
-    }
-  }
-
-  let reply = amountBits.length
-    ? `${amountBits.join('. ')}.`
-    : t(
-        lang,
-        'The current fee schedule is on our school-fee page — I don’t want to quote an old amount.',
-        'Orodha ya ada ya sasa ipo kwenye ukurasa wa ada — sitaki kukupa kiasi cha zamani.'
-      );
-
-  if (facts.construction && !wantsPreForm) {
-    reply += t(
-      lang,
-      ` There is also a construction contribution of ${money(facts.construction)} per student per year.`,
-      ` Kuna pia mchango wa ujenzi wa ${money(facts.construction)} kwa mwanafunzi kwa mwaka.`
+    const sampleKeys = ['FORM I', 'PRE-FORM ONE'].filter(
+      (key) => facts.levels[key] && facts.levels[key].amount
     );
-  }
-
-  if (facts.tuitionAccount || (facts.constructionAccount && !wantsPreForm)) {
-    if (facts.tuitionAccount) {
-      reply += t(
+    if (detected) {
+      const fallbackKey = sampleKeys[0];
+      reply = t(
         lang,
-        ` Pay tuition into the NBC Arusha Branch account ${facts.tuitionAccount}`,
-        ` Lipa ada kwenye akaunti ya NBC Arusha Branch namba ${facts.tuitionAccount}`
+        fallbackKey
+          ? `I don't have a separate published fee for ${labelFor(detected)} yet. For reference, ${labelFor(fallbackKey)} is ${money(facts.levels[fallbackKey].amount)} per year - please check ${site}/school-fee or contact the office to confirm.`
+          : `I don't have the published fee for ${labelFor(detected)} yet. Please check ${site}/school-fee or contact the school office.`,
+        fallbackKey
+          ? `Bado sina ada maalum ya ${labelFor(detected)} kwenye tangazo la sasa. Kwa kumbukumbu, ${labelFor(fallbackKey)} ni ${money(facts.levels[fallbackKey].amount)} kwa mwaka - tafadhali angalia ${site}/school-fee au wasiliana na ofisi kuthibitisha.`
+          : `Bado sina ada ya ${labelFor(detected)} kwenye tangazo la sasa. Tafadhali angalia ${site}/school-fee au wasiliana na ofisi ya shule.`
       );
-      reply += facts.constructionAccount && !wantsPreForm
-        ? t(
+    } else if (sampleKeys.length) {
+      const list = sampleKeys
+        .map((key) => {
+          const amount =
+            key === 'PRE-FORM ONE'
+              ? money(PRE_FORM_ONE_FEE)
+              : money(facts.levels[key].amount);
+          if (key === 'PRE-FORM ONE') return `${labelFor(key)} ${amount}`;
+          return t(
             lang,
-            `, and construction into the separate CRDB account ${facts.constructionAccount}.`,
-            `, na mchango wa ujenzi kwenye akaunti ya CRDB namba ${facts.constructionAccount}.`
-          )
-        : '.';
+            `${labelFor(key)} ${amount} per year`,
+            `${labelFor(key)} ${amount} kwa mwaka`
+          );
+        })
+        .join('; ');
+      reply = t(
+        lang,
+        `It depends on the class. Under the current school notice: ${list}. Which class do you need?`,
+        `Inategemea kidato. Kwa tangazo la sasa la shule: ${list}. Unahitaji ada ya kidato gani?`
+      );
+      if (sampleKeys.includes('PRE-FORM ONE')) {
+        reply += t(
+          lang,
+          ` For Pre-Form One, ${PRE_FORM_ONE_JOINING_NOTE_EN.toLowerCase()}`,
+          ` Kwa Pre-Form One, ${PRE_FORM_ONE_JOINING_NOTE_SW.toLowerCase()}`
+        );
+      }
     } else {
+      reply = t(
+        lang,
+        'The current fee schedule is on our school-fee page - I do not want to quote an old amount.',
+        'Orodha ya ada ya sasa ipo kwenye ukurasa wa ada - sitaki kukupa kiasi cha zamani.'
+      );
+    }
+  }
+
+  const primaryFacts = selected
+    ? selected.facts
+    : facts.levels['FORM I'] || facts.levels['PRE-FORM ONE'] || facts;
+
+  const construction = selected
+    ? selected.key === 'PRE-FORM ONE'
+      ? selected.facts.construction || facts.preFormConstruction
+      : selected.facts.construction || facts.construction
+    : facts.construction;
+
+  if (construction && (selected || !detected)) {
+    reply += t(
+      lang,
+      ` There is also a construction contribution of ${money(construction)} per student per year.`,
+      ` Kuna pia mchango wa ujenzi wa ${money(construction)} kwa mwanafunzi kwa mwaka.`
+    );
+  }
+  if (selected && selected.key === 'PRE-FORM ONE' && selected.facts.idFee) {
+    reply += t(
+      lang,
+      ` Please also bring ${money(selected.facts.idFee)} for the student ID card.`,
+      ` Pia aje na ${money(selected.facts.idFee)} kwa ajili ya kitambulisho.`
+    );
+  }
+
+  const tuitionAccount = primaryFacts.tuitionAccount || facts.tuitionAccount;
+  const constructionAccount = primaryFacts.constructionAccount || facts.constructionAccount;
+  if (tuitionAccount || constructionAccount) {
+    if (tuitionAccount) {
       reply += t(
         lang,
-        ` Construction is paid into the CRDB account ${facts.constructionAccount}.`,
-        ` Mchango wa ujenzi unalipwa kwenye akaunti ya CRDB namba ${facts.constructionAccount}.`
+        ` Pay tuition into the NBC Arusha Branch account ${tuitionAccount}`,
+        ` Lipa ada kwenye akaunti ya NBC Arusha Branch namba ${tuitionAccount}`
+      );
+      if (constructionAccount && (selected ? selected.key !== 'PRE-FORM ONE' || construction : true)) {
+        reply += t(
+          lang,
+          `, and construction into the separate CRDB account ${constructionAccount}.`,
+          `, na mchango wa ujenzi kwenye akaunti ya CRDB namba ${constructionAccount}.`
+        );
+      } else {
+        reply += '.';
+      }
+    } else if (constructionAccount) {
+      reply += t(
+        lang,
+        ` Construction is paid into the CRDB account ${constructionAccount}.`,
+        ` Mchango wa ujenzi unalipwa kwenye akaunti ya CRDB namba ${constructionAccount}.`
       );
     }
     reply += t(
       lang,
-      ' Bring the bank slip — the school does not accept cash.',
-      ' Leta bank slip — shule haipokei fedha taslimu.'
+      ' Bring the bank slip - the school does not accept cash.',
+      ' Leta bank slip - shule haipokei fedha taslimu.'
     );
   }
 
-  if ((asksHowToPay || amountBits.length) && !wantsPreForm) {
+  if (selected || !detected) {
     reply += t(
       lang,
       ' You can pay the full amount, or half at the start of the year or term.',
@@ -495,15 +771,66 @@ function buildFeesReply(userMessage, lang, knowledgeBase) {
   return reply;
 }
 
+function buildCashPolicyReply(lang, knowledgeBase) {
+  const facts = extractFeeFacts(knowledgeBase);
+  const tuitionAccount = facts.tuitionAccount;
+  const constructionAccount = facts.constructionAccount;
+  if (!tuitionAccount && !constructionAccount) {
+    return t(
+      lang,
+      'The school does not accept cash. Please pay through the bank accounts shown on the school-fee page and bring the bank slip.',
+      'Shule haipokei fedha taslimu. Tafadhali lipa kupitia akaunti za benki zilizo kwenye ukurasa wa ada na ulete bank slip.'
+    );
+  }
+  let reply = t(lang, 'No - the school does not accept cash.', 'Hapana - shule haipokei fedha taslimu.');
+  if (tuitionAccount) {
+    reply += t(
+      lang,
+      ` Pay tuition into the NBC Arusha Branch account ${tuitionAccount}`,
+      ` Lipa ada kwenye akaunti ya NBC Arusha Branch namba ${tuitionAccount}`
+    );
+    if (constructionAccount) {
+      reply += t(
+        lang,
+        `, and construction into the CRDB account ${constructionAccount}.`,
+        `, na mchango wa ujenzi kwenye akaunti ya CRDB namba ${constructionAccount}.`
+      );
+    } else {
+      reply += '.';
+    }
+  } else if (constructionAccount) {
+    reply += t(
+      lang,
+      ` Construction is paid into the CRDB account ${constructionAccount}.`,
+      ` Mchango wa ujenzi unalipwa kwenye akaunti ya CRDB namba ${constructionAccount}.`
+    );
+  }
+  reply += t(
+    lang,
+    ' Bring the bank slip after paying.',
+    ' Leta bank slip baada ya malipo.'
+  );
+  return reply;
+}
+
 function buildAdmissionsReply(lang, knowledgeBase) {
   const site = getPublicSiteUrl();
   const contacts = extractContactsFromKnowledge(knowledgeBase);
   const contact = contactClause(lang, contacts);
+  const opening = extractOpeningInfo(knowledgeBase);
   let reply = t(
     lang,
     `Start with the requirements and steps on ${site}/admissions, then apply online at ${site}/admissions/apply. Places and dates depend on the current announcements, so check ${site}/announcements before you apply.`,
     `Anza kwa kuangalia mahitaji na hatua kwenye ${site}/admissions, kisha omba mtandaoni kupitia ${site}/admissions/apply. Nafasi na tarehe hutegemea matangazo ya sasa, kwa hiyo angalia ${site}/announcements kabla ya kuomba.`
   );
+  if (opening && opening.status === 'upcoming' && opening.iso) {
+    const when = formatIsoLong(opening.iso, lang);
+    reply += t(
+      lang,
+      ` The current school notice also says students report on ${when}.`,
+      ` Tangazo la sasa la shule pia linasema wanafunzi wanaripoti ${when}.`
+    );
+  }
   if (contact) {
     reply += t(
       lang,
@@ -519,20 +846,37 @@ function buildAdmissionsReply(lang, knowledgeBase) {
 function buildPreFormReply(lang, knowledgeBase) {
   const site = getPublicSiteUrl();
   const contacts = extractContactsFromKnowledge(knowledgeBase);
-  const intake = extractPreFormIntake(knowledgeBase, lang);
   const contact = contactClause(lang, contacts);
+  const opening = extractOpeningInfo(knowledgeBase);
+  const intake = extractPreFormIntake(knowledgeBase, lang);
 
-  let reply = intake
-    ? t(
-        lang,
-        `The Pre-Form One intake is in ${intake}. Requirements and the application steps are on ${site}/admissions, and you can apply at ${site}/admissions/apply.`,
-        `Udahili wa Pre-Form One huwa mwezi wa ${intake}. Mahitaji na hatua za maombi yapo kwenye ${site}/admissions, na unaweza kuomba kupitia ${site}/admissions/apply.`
-      )
-    : t(
-        lang,
-        `Pre-Form One requirements and application steps are on ${site}/admissions, and you can apply at ${site}/admissions/apply. Check ${site}/announcements for this year’s dates.`,
-        `Mahitaji na hatua za maombi ya Pre-Form One yapo kwenye ${site}/admissions, na unaweza kuomba kupitia ${site}/admissions/apply. Angalia ${site}/announcements kwa tarehe za mwaka huu.`
-      );
+  let reply;
+  if (opening && opening.status === 'upcoming' && opening.iso) {
+    const when = formatIsoLong(opening.iso, lang);
+    reply = t(
+      lang,
+      `The current school notice says Pre-Form One students report on ${when}, together with the other students. Requirements and the application steps are on ${site}/admissions, and you can apply at ${site}/admissions/apply.`,
+      `Tangazo la sasa la shule linasema wanafunzi wa Pre-Form One wanaripoti ${when}, pamoja na wanafunzi wengine. Mahitaji na hatua za maombi yapo kwenye ${site}/admissions, na unaweza kuomba kupitia ${site}/admissions/apply.`
+    );
+  } else if (intake) {
+    reply = t(
+      lang,
+      `The Pre-Form One intake is usually in ${intake}. Requirements and the application steps are on ${site}/admissions, and you can apply at ${site}/admissions/apply. Check ${site}/announcements for the current dates.`,
+      `Udahili wa Pre-Form One huwa mwezi wa ${intake}. Mahitaji na hatua za maombi yapo kwenye ${site}/admissions, na unaweza kuomba kupitia ${site}/admissions/apply. Angalia ${site}/announcements kwa tarehe za sasa.`
+    );
+  } else {
+    reply = t(
+      lang,
+      `Pre-Form One requirements and application steps are on ${site}/admissions, and you can apply at ${site}/admissions/apply. Check ${site}/announcements for this year's dates.`,
+      `Mahitaji na hatua za maombi ya Pre-Form One yapo kwenye ${site}/admissions, na unaweza kuomba kupitia ${site}/admissions/apply. Angalia ${site}/announcements kwa tarehe za mwaka huu.`
+    );
+  }
+
+  reply += t(
+    lang,
+    ` The Pre-Form One fee is ${PRE_FORM_ONE_FEE_EN}. ${PRE_FORM_ONE_JOINING_NOTE_EN}`,
+    ` Ada ya Pre-Form One ni ${PRE_FORM_ONE_FEE_SW}. ${PRE_FORM_ONE_JOINING_NOTE_SW}`
+  );
 
   reply += contact
     ? t(lang, ` For details, ${contact}.`, ` Kwa maelezo zaidi, ${contact}.`)
@@ -616,26 +960,39 @@ function buildOpeningReply(lang, knowledgeBase) {
   const site = getPublicSiteUrl();
   const contacts = extractContactsFromKnowledge(knowledgeBase);
   const contact = contactClause(lang, contacts);
-  const date = extractOpeningDate(knowledgeBase);
-  if (!date) {
+  const info = extractOpeningInfo(knowledgeBase);
+
+  if (!info || info.status === 'not published' || !info.iso) {
     return t(
       lang,
-      `The latest opening and reporting dates are posted on ${site}/announcements. Please check there before travelling${contact ? `, or ${contact}` : ', or call the school office'}.`,
-      `Tarehe za kufungua shule na kuripoti zipo kwenye ${site}/announcements. Tafadhali angalia hapo kabla ya safari${contact ? `, au ${contact}` : ', au piga simu ofisi ya shule'}.`
+      `No new opening or reporting date is published yet. Please check ${site}/announcements before travelling${contact ? `, or ${contact}` : ', or call the school office'}.`,
+      `Tarehe mpya ya kufungua shule bado haijatolewa. Tafadhali angalia ${site}/announcements kabla ya safari${contact ? `, au ${contact}` : ', au piga simu ofisi ya shule'}.`
     );
   }
-  const shown = lang === 'en' ? englishDate(date) : date;
-  if (noticeDateIsPast(date)) {
+
+  if (info.status === 'passed') {
+    const shown = formatIsoLong(info.iso, lang);
     return t(
       lang,
-      `The notice currently on our site mentions ${shown}, but that date has already passed. Please check ${site}/announcements for the new reporting date.${contact ? ` If you need help, ${contact}.` : ''}`,
-      `Tangazo lililopo kwenye tovuti linasema ${shown}, lakini tarehe hiyo imeshapita. Tafadhali angalia ${site}/announcements kwa tarehe mpya ya kuripoti.${contact ? ` Kama unahitaji msaada, ${contact}.` : ''}`
+      `The latest official notice we have mentions ${shown}, but that date has already passed and no newer date has been published yet. Please check ${site}/announcements or ${contact || 'contact the school office'} for the confirmed reporting date.`,
+      `Tangazo la hivi karibuni linasema ${shown}, lakini tarehe hiyo imeshapita na tarehe mpya bado haijatolewa. Tafadhali angalia ${site}/announcements au ${contact || 'wasiliana na ofisi ya shule'} kwa tarehe kamili ya kuripoti.`
     );
   }
+
+  const whenEn = formatIsoLong(info.iso, 'en');
+  const whenSw = formatIsoLong(info.iso, 'sw');
+  if (info.iso === todayIso()) {
+    return t(
+      lang,
+      `School opens today, ${whenEn}. Please arrive on time and bring what the current notice asks for.${contact ? ` If you need help, ${contact}.` : ''}`,
+      `Shule inafunguliwa leo, ${whenSw}. Tafadhali fika kwa wakati na uje na mahitaji yaliyo kwenye tangazo la sasa.${contact ? ` Kama unahitaji msaada, ${contact}.` : ''}`
+    );
+  }
+
   return t(
     lang,
-    `The current school notice says students report on ${shown}. Please confirm with the office or check ${site}/announcements before travelling.`,
-    `Tangazo la sasa la shule linasema wanafunzi wanaripoti tarehe ${shown}. Tafadhali thibitisha na ofisi au angalia ${site}/announcements kabla ya safari.`
+    `School opens on ${whenEn}. Please arrive on time and bring what the current notice asks for.${contact ? ` If you need help, ${contact}.` : ` Check ${site}/announcements for the full notice.`}`,
+    `Shule inafunguliwa ${whenSw}. Tafadhali fika kwa wakati na uje na mahitaji yaliyo kwenye tangazo la sasa.${contact ? ` Kama unahitaji msaada, ${contact}.` : ` Angalia ${site}/announcements kwa tangazo kamili.`}`
   );
 }
 
@@ -681,15 +1038,44 @@ function buildChatFallbackReply(userMessage, knowledgeBase = '') {
     return buildTodayDateReply(message);
   }
 
-  if (/kufungua shule|school open|opening date|reporting date|tarehe ya kufungua|wanafunzi watafungua|when does school (open|start)|shule inafungua lini/i.test(text)) {
+  if (
+    !/pre.?form|preform/i.test(text) &&
+    /kufungua shule|shule\s+(?:inafungua|itafunguliwa|inafunguka)|tarehe\s+ya\s+kufungua|wanafunzi\s+(?:wanaripoti|watafungua|wanaanza)|muhula\s+(?:unaanza|uanze)|school\s+(?:open|opens|reopen|reopens|start|starts)|opening\s+date|reporting\s+date|when\s+does\s+school\s+(?:open|start|reopen)|when\s+do\s+students\s+report|shule\s+inaanza\s+lini|inaanza\s+lini/i.test(
+      text
+    )
+  ) {
     return buildOpeningReply(lang, knowledgeBase);
   }
 
-  if (/ada|malipo|fee|fees|tuition|tzs|pesa|gharama|cost|price|bei|kiasi|shilingi|pay|payment|school fee/i.test(text)) {
-    return buildFeesReply(message, lang, knowledgeBase);
+  if (/fedha\s+taslimu|pesa\s+taslimu|\bcash\b|kwa\s+mkono|hand\s+payment|pay\s+in\s+cash/i.test(text)) {
+    return buildCashPolicyReply(lang, knowledgeBase);
+  }
+
+  if (/ada|malipo|fee|fees|tuition|tzs|pesa|gharama|cost|price|bei|kiasi|shilingi|pay|payment|school fee|how much/i.test(text)) {
+    let reply = buildFeesReply(message, lang, knowledgeBase);
+    if (/bring|aje na|mahitaji|requirements|vifaa|sare|matandiko|what should/i.test(text)) {
+      const site = getPublicSiteUrl();
+      reply += t(
+        lang,
+        ` For the full list of what to bring and requirements, see ${site}/admissions or the current notice on ${site}/announcements.`,
+        ` Kwa orodha kamili ya mahitaji na vitu vya kuleta, angalia ${site}/admissions au tangazo la sasa kwenye ${site}/announcements.`
+      );
+    }
+    return reply;
   }
 
   if (/url|tovuti|website|link|web site|anwani ya tovuti/i.test(text)) {
+    if (/email|barua\s*pepe|phone|simu|whatsapp|contact|mawasiliano|address|anwani/i.test(text)) {
+      const site = getPublicSiteUrl();
+      const contact = contactClause(lang, extractContactsFromKnowledge(knowledgeBase));
+      return contact
+        ? t(
+            lang,
+            `Our official website is ${site}. You can reach the office by ${contact}.`,
+            `Tovuti rasmi ni ${site}. Unaweza kuwafikia ofisi kwa ${contact}.`
+          )
+        : buildWebsiteReply(lang);
+    }
     return buildWebsiteReply(lang);
   }
 

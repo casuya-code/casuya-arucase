@@ -18,18 +18,19 @@ const AdminSidebar = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const location = useLocation();
 
-  // Accordion: expanded category indices (initialized in useEffect to avoid TDZ)
+  // Accordion: only one category open at a time, for both admin and staff.
   const [expandedCategories, setExpandedCategories] = useState([]);
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('adminSidebarExpanded');
+      const saved = localStorage.getItem('adminSidebarOpenCategoryV2');
       if (saved) {
-        setExpandedCategories(JSON.parse(saved));
-        return;
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length === 1) {
+          setExpandedCategories(parsed);
+        }
       }
     } catch { /* ignore parse error */ }
-    setExpandedCategories(navigationItems.map((_, i) => i));
   }, []);
 
   const { user, logout, refreshUser, getAdminAllowedModules } = useAuth();
@@ -42,19 +43,18 @@ const AdminSidebar = () => {
       refreshUser().catch(() => {});
     }
   }, [isAdminLike, refreshUser]);
-  const keepNavSectionsOpen = !isAdminLike;
   const sidebarTitle = isAdminLike ? 'Admin Panel' : 'Staff Portal';
 
   const isCategoryExpanded = (catIndex) =>
-    keepNavSectionsOpen || expandedCategories.includes(catIndex);
+    Boolean(filteredNavigationItems[catIndex]?.alwaysOpen) ||
+    expandedCategories.includes(catIndex);
 
   const toggleCategory = (index) => {
-    if (!isAdminLike) return;
     setExpandedCategories((prev) => {
-      const next = prev.includes(index)
-        ? prev.filter((i) => i !== index)
-        : [...prev, index];
-      localStorage.setItem('adminSidebarExpanded', JSON.stringify(next));
+      const next = prev.includes(index) ? [] : [index];
+      try {
+        localStorage.setItem('adminSidebarOpenCategoryV2', JSON.stringify(next));
+      } catch { /* ignore storage errors */ }
       return next;
     });
   };
@@ -116,21 +116,24 @@ const AdminSidebar = () => {
     return userModules.includes('all') || userModules.includes(item.moduleId);
   };
 
-  // Admin navigation items organized by category (matching Python website structure)
+  // Admin navigation items: short labels for scanning, full names in tooltips.
+  // Every route/module permission is preserved; only grouping and labels change.
   const navigationItems = [
-    { 
+    {
       category: 'Dashboard',
+      alwaysOpen: true,
       items: [
-        { path: '/admin', label: 'Dashboard', icon: 'fa-tachometer-alt' }
-      ]
+        { path: '/admin', label: 'Dashboard', icon: 'fa-tachometer-alt' },
+      ],
     },
     {
-      category: 'Student Management',
-      compact: true,
+      category: 'Students',
+      fullName: 'Student Management',
       items: [
         {
           path: '/admin/students/registration',
-          label: 'Student Registration',
+          label: 'Register',
+          fullLabel: 'Student Registration',
           icon: 'fa-user-plus',
           key: 'student-registration',
           moduleIds: [
@@ -139,34 +142,53 @@ const AdminSidebar = () => {
             'student_registration',
           ],
         },
-        { path: '/admin/pre-form-one', label: 'Pre-Registration', icon: 'fa-child', moduleId: 'student_registration_pre_form' },
-        { path: '/students/list', label: 'Student List', icon: 'fa-list', moduleIds: ['student_registration_form_i_iv', 'student_registration', 'student_list'] },
+        { path: '/students/list', label: 'List', fullLabel: 'Student List', icon: 'fa-list', moduleIds: ['student_registration_form_i_iv', 'student_registration', 'student_list'] },
         { path: '/admin/students/photos', label: 'Photos', icon: 'fa-camera', moduleId: 'student_photo' },
         { path: '/admin/students/parishes', label: 'Parishes', icon: 'fa-place-of-worship', moduleId: 'student_parishes' },
-        { path: '/admin/pre-parishes', label: 'Pre-Parishes', icon: 'fa-place-of-worship', moduleId: 'pre_parishes' },
-        { path: '/admin/pre-form-one-interview-subjects', label: 'Inter-Subjects', icon: 'fa-book', moduleIds: ['student_registration_pre_form', 'interview_subjects'] },
-        { path: '/admin/pre-form-one-continuing-subjects', label: 'Conti-Subjects', icon: 'fa-book-open', moduleIds: ['student_registration_pre_form', 'continuing_subjects'] },
-        { path: '/admin/pre-form-one-scores', label: 'Pre-Score Entry', icon: 'fa-graduation-cap', moduleId: 'pre_form_one_scores' },
-        { path: '/admin/pre-form-one-promotion', label: 'Pre-Promotion', icon: 'fa-graduation-cap', moduleId: 'pre_form_one_promotion' },
-        { path: '/admin/pre-form-one-results', label: 'Pre-Results', icon: 'fa-clipboard-check', moduleId: 'pre_form_one_results' },
-        { path: '/admin/pre-form-one-teachers', label: 'Pre-Teachers', icon: 'fa-chalkboard-teacher', moduleIds: ['student_registration_pre_form', 'continuing_subjects'] }
-      ]
+      ],
     },
     {
-      category: 'Academic Management',
-      compact: true,
+      category: 'Pre-Form One',
+      items: [
+        { path: '/admin/pre-form-one', label: 'Register', fullLabel: 'Pre-Form One Registration', icon: 'fa-child', moduleId: 'student_registration_pre_form' },
+        { path: '/admin/pre-parishes', label: 'Parishes', fullLabel: 'Pre-Form One Parishes', icon: 'fa-place-of-worship', moduleId: 'pre_parishes' },
+        { path: '/admin/pre-form-one-interview-subjects', label: 'Interview', fullLabel: 'Pre-Form One Interview Subjects', icon: 'fa-book', moduleIds: ['student_registration_pre_form', 'interview_subjects'] },
+        { path: '/admin/pre-form-one-continuing-subjects', label: 'Continuing', fullLabel: 'Pre-Form One Continuing Subjects', icon: 'fa-book-open', moduleIds: ['student_registration_pre_form', 'continuing_subjects'] },
+        { path: '/admin/pre-form-one-scores', label: 'Scores', fullLabel: 'Pre-Form One Score Entry', icon: 'fa-graduation-cap', moduleId: 'pre_form_one_scores' },
+        { path: '/admin/pre-form-one-promotion', label: 'Promotion', fullLabel: 'Pre-Form One Promotion', icon: 'fa-graduation-cap', moduleId: 'pre_form_one_promotion' },
+        { path: '/admin/pre-form-one-results', label: 'Results', fullLabel: 'Pre-Form One Results', icon: 'fa-clipboard-check', moduleId: 'pre_form_one_results' },
+        { path: '/admin/pre-form-one-teachers', label: 'Teachers', fullLabel: 'Pre-Form One Teachers', icon: 'fa-chalkboard-teacher', moduleIds: ['student_registration_pre_form', 'continuing_subjects'] },
+      ],
+    },
+    {
+      category: 'Pre-Comments',
+      fullName: 'Pre-Form One Comments',
+      items: [
+        { path: '/admin/pre-sala', label: 'Sala', fullLabel: 'Pre-Form One Sala', icon: 'fa-comments', moduleId: 'pre_sala_comments' },
+        { path: '/admin/pre-huduma', label: 'Huduma', fullLabel: 'Pre-Form One Huduma', icon: 'fa-hands-helping', moduleId: 'pre_huduma_comments' },
+        { path: '/admin/pre-tabia', label: 'Tabia', fullLabel: 'Pre-Form One Tabia', icon: 'fa-user-check', moduleId: 'pre_tabia_comments' },
+        { path: '/admin/pre-michezo', label: 'Michezo', fullLabel: 'Pre-Form One Michezo', icon: 'fa-running', moduleId: 'pre_michezo_comments' },
+        { path: '/admin/pre-taaluma', label: 'Taaluma', fullLabel: 'Pre-Form One Taaluma', icon: 'fa-book-open', moduleId: 'pre_taaluma_comments' },
+        { path: '/admin/pre-mwalimu-comments', label: 'Mwalimu', fullLabel: 'Pre-Form One Mwalimu', icon: 'fa-user-graduate', moduleId: 'pre_mwalimu_taaluma_comments' },
+        { path: '/admin/pre-mkuu-comments', label: 'Mkuu', fullLabel: 'Pre-Form One Mkuu', icon: 'fa-crown', moduleId: 'pre_mkuu_shule_comments' },
+        { path: '/admin/pre-tabia-mwenendo', label: 'Conduct', fullLabel: 'Pre-Form One Tabia na Mwenendo', icon: 'fa-balance-scale', moduleId: 'pre_tabia_mwenendo_comments' },
+      ],
+    },
+    {
+      category: 'Academics',
+      fullName: 'Academic Management',
       items: [
         { path: '/admin/subjects', label: 'Subjects', icon: 'fa-book', moduleId: 'subject_management' },
-        { path: '/admin/score-entry', label: 'Score Entry', icon: 'fa-graduation-cap', moduleId: 'individual_scores' },
-        { path: '/admin/dta-monitor', label: 'DTA Monitor', icon: 'fa-history', moduleId: 'dta_monitor' },
+        { path: '/admin/score-entry', label: 'Scores', fullLabel: 'Score Entry', icon: 'fa-graduation-cap', moduleId: 'individual_scores' },
+        { path: '/admin/dta-monitor', label: 'DTA', fullLabel: 'DTA Monitor', icon: 'fa-history', moduleId: 'dta_monitor' },
         { path: '/admin/teachers', label: 'Teachers', icon: 'fa-chalkboard-teacher', moduleId: 'teachers_management' },
         { path: '/admin/grades', label: 'Grades', icon: 'fa-award', moduleId: 'grades' },
-        { path: '/admin/marks-config', label: 'Marks Config', icon: 'fa-calendar-alt', moduleId: 'marks_config' }
-      ]
+        { path: '/admin/marks-config', label: 'Marks', fullLabel: 'Marks Config', icon: 'fa-calendar-alt', moduleId: 'marks_config' },
+      ],
     },
     {
-      category: 'Comments & Assessment',
-      compact: true,
+      category: 'Comments',
+      fullName: 'Comments & Assessment',
       items: [
         { path: '/admin/sala', label: 'Sala', icon: 'fa-comments', moduleId: 'sala_comments' },
         { path: '/admin/huduma', label: 'Huduma', icon: 'fa-hands-helping', moduleId: 'huduma_comments' },
@@ -175,45 +197,21 @@ const AdminSidebar = () => {
         { path: '/admin/taaluma', label: 'Taaluma', icon: 'fa-book-open', moduleId: 'taaluma_comments' },
         { path: '/admin/mwalimu-comments', label: 'Mwalimu', icon: 'fa-user-graduate', moduleId: 'mwalimu_taaluma_comments' },
         { path: '/admin/mkuu-comments', label: 'Mkuu', icon: 'fa-crown', moduleId: 'mkuu_shule_comments' },
-        { path: '/admin/tabia-mwenendo', label: 'Tabia & Mwenendo', icon: 'fa-balance-scale', moduleId: 'tabia_mwenendo_comments' },
-        { path: '/admin/pre-sala', label: 'Pre-Sala', icon: 'fa-comments', moduleId: 'pre_sala_comments' },
-        { path: '/admin/pre-taaluma', label: 'Pre-Taaluma', icon: 'fa-book-open', moduleId: 'pre_taaluma_comments' },
-        { path: '/admin/pre-tabia', label: 'Pre-Tabia', icon: 'fa-user-check', moduleId: 'pre_tabia_comments' },
-        { path: '/admin/pre-huduma', label: 'Pre-Huduma', icon: 'fa-hands-helping', moduleId: 'pre_huduma_comments' },
-        { path: '/admin/pre-michezo', label: 'Pre-Michezo', icon: 'fa-running', moduleId: 'pre_michezo_comments' },
-        { path: '/admin/pre-mwalimu-comments', label: 'Pre-Mwalimu', icon: 'fa-user-graduate', moduleId: 'pre_mwalimu_taaluma_comments' },
-        { path: '/admin/pre-mkuu-comments', label: 'Pre-Mkuu', icon: 'fa-crown', moduleId: 'pre_mkuu_shule_comments' },
-        { path: '/admin/pre-tabia-mwenendo', label: 'Pre-Tabia na Mwenendo', icon: 'fa-balance-scale', moduleId: 'pre_tabia_mwenendo_comments' }
-      ]
+        { path: '/admin/tabia-mwenendo', label: 'Conduct', fullLabel: 'Tabia & Mwenendo', icon: 'fa-balance-scale', moduleId: 'tabia_mwenendo_comments' },
+      ],
     },
     {
-      category: 'Results & Reports',
-      compact: true,
+      category: 'Results',
+      fullName: 'Results, Reports & Analytics',
       items: [
-        { path: '/admin/results/monthly', label: 'Results', icon: 'fa-clipboard-list', moduleId: 'monthly_results' },
+        { path: '/admin/results/monthly', label: 'Monthly', fullLabel: 'Monthly Results', icon: 'fa-clipboard-list', moduleId: 'monthly_results' },
         { path: '/reports/individual', label: 'Student Report', icon: 'fa-file-alt', moduleId: 'individual_report' },
-        { path: '/reports/bulk', label: 'Bulk Report', icon: 'fa-copy', moduleId: 'bulk_report' }
-      ]
-    },
-    {
-      category: 'Announcements & Communication',
-      compact: true,
-      items: [
-        { path: '/admin/news', label: 'News', icon: 'fa-newspaper', moduleId: 'news_announcements' },
-        { path: '/admin/fees', label: 'Fees', icon: 'fa-money-bill-wave', moduleId: 'fees_announcements' },
-        { path: '/admin/debts', label: 'Debts', icon: 'fa-money-bill-wave', moduleId: 'individual_debt' },
-        { path: '/admin/pre-form-one-fees', label: 'Pre-Fees', icon: 'fa-money-bill-wave', moduleId: 'pre_form_one_fees' },
-        { path: '/admin/pre-form-one-debts', label: 'Pre-Debts', icon: 'fa-money-bill-wave', moduleId: 'pre_form_one_debts' }
-      ]
-    },
-    {
-      category: 'Analytics',
-      compact: true,
-      items: [
-        { path: '/admin/analytics', label: 'View', icon: 'fa-chart-line', moduleId: 'analytics_view' },
+        { path: '/reports/bulk', label: 'Bulk Report', icon: 'fa-copy', moduleId: 'bulk_report' },
+        { path: '/admin/analytics', label: 'View', fullLabel: 'Analytics View', icon: 'fa-chart-line', moduleId: 'analytics_view' },
         {
           path: `/admin/analytics/${encodeURIComponent(defaultAnalyticsForm)}/student-track`,
           label: 'Track',
+          fullLabel: 'Student Tracking',
           icon: 'fa-user-check',
           moduleId: 'analytics_student_tracking',
           key: 'analytics-student-track',
@@ -221,59 +219,64 @@ const AdminSidebar = () => {
         {
           path: `/admin/analytics/${encodeURIComponent(defaultAnalyticsForm)}/solutions`,
           label: 'Solve',
+          fullLabel: 'Analytics Solutions',
           icon: 'fa-lightbulb',
           moduleId: 'analytics_solutions',
           key: 'analytics-solutions',
         },
-        { path: '/admin/analytics/all-forms-averages', label: 'Averages', icon: 'fa-chart-bar', moduleId: 'analytics_form_averages' },
-        { path: '/admin/analytics/promo', label: 'Promo', icon: 'fa-bullhorn', moduleId: 'analytics_promo' },
-      ]
+        { path: '/admin/analytics/all-forms-averages', label: 'Averages', fullLabel: 'Form Averages', icon: 'fa-chart-bar', moduleId: 'analytics_form_averages' },
+        { path: '/admin/analytics/promo', label: 'Promo', fullLabel: 'Analytics Promotion', icon: 'fa-bullhorn', moduleId: 'analytics_promo' },
+      ],
     },
     {
-      category: 'School Branding',
-      compact: true,
+      category: 'Finance',
       items: [
+        { path: '/admin/fees', label: 'Fees', icon: 'fa-money-bill-wave', moduleId: 'fees_announcements' },
+        { path: '/admin/debts', label: 'Debts', icon: 'fa-money-bill-wave', moduleId: 'individual_debt' },
+        { path: '/admin/pre-form-one-fees', label: 'Pre-Fees', fullLabel: 'Pre-Form One Fees', icon: 'fa-money-bill-wave', moduleId: 'pre_form_one_fees' },
+        { path: '/admin/pre-form-one-debts', label: 'Pre-Debts', fullLabel: 'Pre-Form One Debts', icon: 'fa-money-bill-wave', moduleId: 'pre_form_one_debts' },
+      ],
+    },
+    {
+      category: 'Website',
+      fullName: 'Public Website',
+      items: [
+        { path: '/admin/public-pages', label: 'Pages', fullLabel: 'Public Pages', icon: 'fa-globe', moduleId: 'public_pages' },
+        { path: '/admin/news', label: 'News', icon: 'fa-newspaper', moduleId: 'news_announcements' },
+        { path: '/admin/announcements', label: 'Announce', fullLabel: 'Announcements', icon: 'fa-bullhorn', moduleId: 'announcements' },
+        { path: '/admin/gallery', label: 'Gallery', icon: 'fa-images', moduleId: 'gallery' },
+        { path: '/admin/admission-applications', label: 'Applicants', fullLabel: 'Admission Applications', icon: 'fa-file-signature', moduleId: 'admission_applications' },
+        { path: '/admin/admission-letters', label: 'Letters', fullLabel: 'Admission Letters', icon: 'fa-file-pdf', moduleId: 'admission_letters' },
+        { path: '/admin/faqs', label: 'FAQs', icon: 'fa-question-circle', moduleId: 'faqs' },
+        { path: '/admin/department-contacts', label: 'Contacts', fullLabel: 'Department Contacts', icon: 'fa-address-book', moduleId: 'department_contacts' },
+      ],
+    },
+    {
+      category: 'School',
+      fullName: 'School & Branding',
+      items: [
+        { path: '/admin/school-branding', label: 'Branding', fullLabel: 'School Branding', icon: 'fa-palette', moduleId: 'school_branding' },
         { path: '/admin/branding/logo', label: 'Logo', icon: 'fa-image', moduleId: 'school_branding' },
         { path: '/admin/branding/stamp', label: 'Stamp', icon: 'fa-stamp', moduleId: 'school_branding' },
-        { path: '/admin/branding/authority', label: 'Authority', icon: 'fa-shield-alt', moduleId: 'school_branding' }
-      ]
+        { path: '/admin/branding/authority', label: 'Authority', icon: 'fa-shield-alt', moduleId: 'school_branding' },
+        { path: '/admin/necta-urls', label: 'NECTA', icon: 'fa-link', moduleId: 'necta_urls' },
+        { path: '/admin/staff-profiles', label: 'Profiles', fullLabel: 'Staff Profiles', icon: 'fa-id-badge', moduleId: 'staff_profiles' },
+        { path: '/admin/pass-ids', label: 'ID', fullLabel: 'Pass IDs', icon: 'fa-key', moduleId: 'pass_ids' },
+      ],
     },
     {
-      category: 'Administration',
-      compact: true,
+      category: 'System',
+      fullName: 'Administration & System',
       items: [
-        { path: '/admin/administrators', label: 'Admin', icon: 'fa-user-shield', moduleId: 'administrators' },
+        { path: '/admin/administrators', label: 'Admin', fullLabel: 'Administrators', icon: 'fa-user-shield', moduleId: 'administrators' },
         { path: '/admin/users', label: 'Users', icon: 'fa-users-cog', moduleId: 'user_management' },
         { path: '/admin/promotion', label: 'Promotion', icon: 'fa-graduation-cap', moduleId: 'promotion' },
-        { path: '/admin/database-backups', label: 'Backup', icon: 'fa-database', moduleId: 'database_backups' },
+        { path: '/admin/database-backups', label: 'Backup', fullLabel: 'Database Backups', icon: 'fa-database', moduleId: 'database_backups' },
         { path: '/admin/maintenance', label: 'Maintenance', icon: 'fa-tools', superAdminOnly: true },
-      ]
+        { path: '/admin/ai-matters', label: 'AI Docs', fullLabel: 'AI Matters', icon: 'fa-robot', moduleId: 'ai_matters' },
+        { path: '/admin/user-commands', label: 'Help Logs', fullLabel: 'User Commands', icon: 'fa-comments', moduleId: 'user_commands' },
+      ],
     },
-    {
-      category: 'AI Matters',
-      compact: true,
-      items: [
-        { path: '/admin/ai-matters', label: 'AI Docs', icon: 'fa-robot', moduleId: 'ai_matters' },
-        { path: '/admin/user-commands', label: 'Helped', icon: 'fa-comments', moduleId: 'user_commands' },
-      ]
-    },
-    {
-      category: 'Public Website',
-      compact: true,
-      items: [
-        { path: '/admin/public-pages', label: 'Public', icon: 'fa-globe', moduleId: 'public_pages' },
-        { path: '/admin/necta-urls', label: 'NECTA', icon: 'fa-link', moduleId: 'necta_urls' },
-        { path: '/admin/school-branding', label: 'Branding', icon: 'fa-palette', moduleId: 'school_branding' },
-        { path: '/admin/announcements', label: 'Announce', icon: 'fa-bullhorn', moduleId: 'announcements' },
-        { path: '/admin/gallery', label: 'Gallery', icon: 'fa-images', moduleId: 'gallery' },
-        { path: '/admin/admission-applications', label: 'Applicants', icon: 'fa-file-signature', moduleId: 'admission_applications' },
-        { path: '/admin/admission-letters', label: 'Letters', icon: 'fa-file-pdf', moduleId: 'admission_letters' },
-        { path: '/admin/staff-profiles', label: 'Profiles', icon: 'fa-id-badge', moduleId: 'staff_profiles' },
-        { path: '/admin/pass-ids', label: 'ID', icon: 'fa-key', moduleId: 'pass_ids' },
-        { path: '/admin/faqs', label: 'FAQs', icon: 'fa-question-circle', moduleId: 'faqs' },
-        { path: '/admin/department-contacts', label: 'Communication', icon: 'fa-address-book', moduleId: 'department_contacts' }
-      ]
-    }
   ];
 
   // Filter navigation items based on permissions
@@ -292,19 +295,25 @@ const AdminSidebar = () => {
     return location.pathname === path || location.pathname.startsWith(path + '/');
   };
 
+  // Re-open the active section when permissions finish loading as well as on navigation.
+  const visibleNavKey = filteredNavigationItems
+    .map(category => category.items.map(item => item.path).join('|'))
+    .join('~');
+
   // Ref for keyboard navigation
   const navRef = useRef(null);
 
-  // Auto-expand category containing active route
+  // Open only the accordion containing the active route (Dashboard is always visible).
   useEffect(() => {
-    if (keepNavSectionsOpen) return;
     const activeIdx = filteredNavigationItems.findIndex(cat =>
-      cat.items.some(item => isActive(item.path))
+      !cat.alwaysOpen && cat.items.some(item => isActive(item.path))
     );
     if (activeIdx !== -1) {
-      setExpandedCategories(prev => prev.includes(activeIdx) ? prev : [...prev, activeIdx]);
+      setExpandedCategories((prev) =>
+        prev.length === 1 && prev[0] === activeIdx ? prev : [activeIdx]
+      );
     }
-  }, [location.pathname]);
+  }, [location.pathname, visibleNavKey]);
 
   // Scroll active item into view — delayed to avoid jumping during accordion animation
   useEffect(() => {
@@ -390,7 +399,7 @@ const AdminSidebar = () => {
       )}
 
       {/* Sidebar */}
-      <aside className={`admin-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileMenuOpen ? 'mobile-open' : ''} ${keepNavSectionsOpen ? 'always-open-nav' : ''}`}>
+      <aside className={`admin-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-header">
           <div className="sidebar-logo">
             <span className="sidebar-logo__icon">
@@ -420,8 +429,8 @@ const AdminSidebar = () => {
               return (
                 <div key={catIndex} className={`nav-category ${isExpanded ? 'expanded' : ''}`}>
                   {!sidebarCollapsed && (
-                    keepNavSectionsOpen ? (
-                      <div className="category-header category-header--static" title={category.category}>
+                    category.alwaysOpen ? (
+                      <div className="category-header category-header--static" title={category.fullName || category.category}>
                         <CategoryGuideLabel name={category.category} />
                       </div>
                     ) : (
@@ -430,7 +439,7 @@ const AdminSidebar = () => {
                         className="category-header"
                         onClick={() => toggleCategory(catIndex)}
                         aria-expanded={isExpanded}
-                        title={category.category}
+                        title={category.fullName || category.category}
                       >
                         <CategoryGuideLabel name={category.category} />
                         <i className={`fas fa-chevron-right category-chevron ${isExpanded ? 'rotated' : ''}`}></i>
@@ -442,13 +451,14 @@ const AdminSidebar = () => {
                       <CategoryGuideLabel name={category.category} />
                     </div>
                   )}
-                  <ul className={`nav-items category-items ${category.compact ? `nav-items--compact${category.items.length === 4 ? ' nav-items--four' : ''}` : ''} ${isExpanded ? 'open' : ''}`}>
+                  <ul className={`nav-items category-items ${isExpanded ? 'open' : ''}`}>
                   {category.items.map((item) => (
                     <li key={item.key || item.path}>
                       <Link 
                         to={item.path} 
                         className={`nav-item ${isActive(item.path) ? 'active' : ''}`}
-                        title={item.label}
+                        title={item.fullLabel || item.label}
+                        aria-label={item.fullLabel || item.label}
                       >
                         {item.icon && <i className={`fas ${item.icon} nav-item-icon`}></i>}
                         <span className="nav-item-text">{item.label}</span>
@@ -467,8 +477,8 @@ const AdminSidebar = () => {
               const isExpanded = isCategoryExpanded(catIndex);
               return (
                 <div key={catIndex} className={`mobile-nav-category ${isExpanded ? 'expanded' : ''}`}>
-                  {keepNavSectionsOpen ? (
-                    <div className="mobile-category-header mobile-category-header--static" title={category.category}>
+                  {category.alwaysOpen ? (
+                    <div className="mobile-category-header mobile-category-header--static" title={category.fullName || category.category}>
                       <CategoryGuideLabel name={category.category} />
                     </div>
                   ) : (
@@ -477,19 +487,21 @@ const AdminSidebar = () => {
                       className="mobile-category-header"
                       onClick={() => toggleCategory(catIndex)}
                       aria-expanded={isExpanded}
-                      title={category.category}
+                      title={category.fullName || category.category}
                     >
                       <CategoryGuideLabel name={category.category} />
                       <i className={`fas fa-chevron-right category-chevron ${isExpanded ? 'rotated' : ''}`}></i>
                     </button>
                   )}
-                  <ul className={`mobile-nav-items mobile-category-items ${category.compact ? `mobile-nav-items--compact${category.items.length === 4 ? ' mobile-nav-items--four' : ''}` : ''} ${isExpanded ? 'open' : ''}`}>
+                  <ul className={`mobile-nav-items mobile-category-items ${isExpanded ? 'open' : ''}`}>
                     {category.items.map((item) => (
                       <li key={item.key || item.path}>
                         <Link 
                           to={item.path} 
                           className={`mobile-nav-item ${isActive(item.path) ? 'active' : ''}`}
                           onClick={() => setMobileMenuOpen(false)}
+                          title={item.fullLabel || item.label}
+                          aria-label={item.fullLabel || item.label}
                         >
                           {item.icon && <i className={`fas ${item.icon} nav-item-icon`}></i>}
                           <span className="nav-item-text">{item.label}</span>

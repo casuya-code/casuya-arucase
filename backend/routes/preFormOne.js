@@ -2293,6 +2293,12 @@ router.post('/:year/fees-announcements', requireAuth, requirePreFormOneYear, asy
       }
     });
 
+    try {
+      require('../utils/publicChatContext').clearPublicChatContextCache();
+    } catch {
+      /* cache invalidation is best-effort */
+    }
+
     res.json({ success: true });
   } catch (error) {
     console.error('Error saving Pre-Form One fees announcements:', error);

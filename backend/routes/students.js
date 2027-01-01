@@ -427,6 +427,8 @@ router.post('/form-vvi/promotion/execute', requireRole('admin', 'superadmin'), a
       { level, stream, year, term, mode, excluded_adm_nos },
       req.user?.username
     );
+    // Student years/forms changed, so the cached dashboard distribution is stale.
+    try { clearCache('dashboard'); } catch (e) { /* ignore */ }
     res.json(result);
   } catch (error) {
     const status = error.status || 500;
@@ -4758,6 +4760,12 @@ router.post('/fees-announcements', async (req, res) => {
         }
       }
     });
+
+    try {
+      require('../utils/publicChatContext').clearPublicChatContextCache();
+    } catch {
+      /* cache invalidation is best-effort */
+    }
 
     res.json({ message: 'Fees announcements saved successfully' });
   } catch (error) {

@@ -50,6 +50,11 @@ const HomePage = () => {
   const [heroImageLoaded, setHeroImageLoaded] = useState(false);
 
   useEffect(() => {
+    document.body.classList.add('home-tech-page');
+    return () => document.body.classList.remove('home-tech-page');
+  }, []);
+
+  useEffect(() => {
     const enableCms = () => setCmsEnabled(true);
     if (typeof requestIdleCallback !== 'undefined') {
       const cmsId = requestIdleCallback(enableCms, { timeout: 8000 });

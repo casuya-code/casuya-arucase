@@ -24,16 +24,19 @@ const PromotionPreview = ({ formLevel }) => {
     ? formLevel.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
     : '').toUpperCase();
   
-  // In DB, FORM I-IV use stream = 'NA' (not A/B). For FORM V/VI, stream is PCM/PCB/etc.
+  // O-Level classes are stored under stream 'A' (legacy rows may still use 'NA').
+  // For FORM V/VI, stream is PCM/PCB/etc.
   const normalizedStreamFromRoute = (stream ?? '').toString().trim().toUpperCase();
-  const normalizedStream = (
+  const isOLevel = (
     normalizedLevel === 'FORM I' ||
     normalizedLevel === 'FORM II' ||
     normalizedLevel === 'FORM III' ||
     normalizedLevel === 'FORM IV'
-  )
+  );
+  const normalizedStream = isOLevel
     ? 'NA'
     : (normalizedStreamFromRoute || 'NA');
+  const displayStream = isOLevel ? 'A' : normalizedStream;
 
   // Get promotion preview data
   const { data: previewData, isLoading } = useQuery({
@@ -65,7 +68,9 @@ const PromotionPreview = ({ formLevel }) => {
       return adminAPI.executePromotion(data);
     },
     onSuccess: (response) => {
-      queryClient.invalidateQueries(['promotion-sessions']);
+      queryClient.invalidateQueries({ queryKey: ['promotion-sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['promotion-preview'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       toast.success(response.data.message || 'Promotion completed successfully!');
       navigate('/admin/promotion');
     },
@@ -82,19 +87,40 @@ const PromotionPreview = ({ formLevel }) => {
     );
   };
 
+  const totalStudents = previewData?.students?.length || 0;
+  const toPromoteCount = previewData?.students?.filter(
+    (student) => !excludedAdmNos.includes(student.adm_no)
+  ).length || 0;
+  const allSelected = totalStudents > 0 && toPromoteCount === totalStudents;
+
   const handleExecute = () => {
     if (!previewData) return;
+
+    if (previewData.already_promoted) {
+      toast.error('Promotion has already been executed for this class');
+      return;
+    }
+
+    if (!totalStudents) {
+      toast.error('No students found to promote for this class');
+      return;
+    }
+
+    if (toPromoteCount === 0) {
+      toast.error('Select at least one student to promote');
+      return;
+    }
     
     if (previewData.requires_stream_selection && !selectedStream) {
       toast.error('Please select a stream for the next level');
       return;
     }
 
-    if (window.confirm(`Are you sure you want to promote ${previewData.students?.length - excludedAdmNos.length} students?`)) {
+    if (window.confirm(`Are you sure you want to promote ${toPromoteCount} students?`)) {
       executeMutation.mutate({
         from_level: normalizedLevel,
         from_stream: normalizedStream,
-        from_year: parseInt(year),
+        from_year: parseInt(year, 10),
         to_level: previewData.next_level,
         to_stream: previewData.requires_stream_selection ? selectedStream : previewData.next_stream,
         to_year: previewData.next_year,
@@ -116,7 +142,7 @@ const PromotionPreview = ({ formLevel }) => {
         <div className="excel-card">
           <div className="excel-card-header">
             <i className="fas fa-graduation-cap"></i>
-            Promotion Preview - {normalizedLevel} {normalizedStream} {year}
+            Promotion Preview - {normalizedLevel} {displayStream} {year}
             <div className="header-actions">
               <Link to={getBackPath()} className="excel-btn secondary small">
                 <i className="fas fa-arrow-left"></i> Back
@@ -138,7 +164,7 @@ const PromotionPreview = ({ formLevel }) => {
                 <div className="promotion-info">
                   <div className="info-card">
                     <h4>From</h4>
-                    <p>{normalizedLevel} {normalizedStream} {year}</p>
+                    <p>{normalizedLevel} {displayStream} {year}</p>
                   </div>
                   <div className="info-card">
                     <h4>To</h4>
@@ -150,7 +176,7 @@ const PromotionPreview = ({ formLevel }) => {
                   </div>
                   <div className="info-card">
                     <h4>To Promote</h4>
-                    <p>{previewData.students?.length - excludedAdmNos.length}</p>
+                    <p>{toPromoteCount}</p>
                   </div>
                 </div>
 
@@ -182,7 +208,8 @@ const PromotionPreview = ({ formLevel }) => {
                           <th>
                             <input
                               type="checkbox"
-                              checked={excludedAdmNos.length === 0 && previewData.students?.length > 0}
+                              checked={allSelected}
+                              disabled={totalStudents === 0}
                               onChange={(e) => {
                                 if (e.target.checked) {
                                   setExcludedAdmNos([]);
@@ -257,7 +284,13 @@ const PromotionPreview = ({ formLevel }) => {
                   <button
                     onClick={handleExecute}
                     className="excel-btn primary large"
-                    disabled={executeMutation.isPending || (previewData.requires_stream_selection && !selectedStream)}
+                    disabled={
+                      executeMutation.isPending ||
+                      previewData.already_promoted ||
+                      totalStudents === 0 ||
+                      toPromoteCount === 0 ||
+                      (previewData.requires_stream_selection && !selectedStream)
+                    }
                   >
                     <i className="fas fa-graduation-cap"></i> {executeMutation.isPending ? 'Promoting...' : 'Promote Students'}
                   </button>

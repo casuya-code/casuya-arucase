@@ -10,21 +10,34 @@ const PROMOTION_MODES = {
   TO_FORM_VI: 'to_form_vi',
 };
 
+function validationError(message) {
+  const err = new Error(message);
+  err.status = 400;
+  return err;
+}
+
 /**
  * Resolve source/destination class for a promotion mode.
  */
 function resolvePromotionTargets({ mode, level, stream, fromYear, fromTerm }) {
-  const L = String(level).trim().toUpperCase();
-  const S = String(stream).trim().toUpperCase();
+  const L = String(level || '').trim().toUpperCase();
+  const S = String(stream || '').trim().toUpperCase();
   const y = parseInt(fromYear, 10);
   const term = normalizeTerm(fromTerm);
 
+  if (!Number.isFinite(y)) {
+    throw validationError('A valid year is required');
+  }
+  if (!S) {
+    throw validationError('Stream is required');
+  }
+
   if (mode === PROMOTION_MODES.TERM_ROLLOVER) {
     if (L !== 'FORM V' && L !== 'FORM VI') {
-      throw new Error('Term rollover is only for FORM V and FORM VI');
+      throw validationError('Term rollover is only for FORM V and FORM VI');
     }
     if (term !== 'First Term') {
-      throw new Error('Term rollover requires source term First Term');
+      throw validationError('Term rollover requires source term First Term');
     }
     return {
       from: { level: L, stream: S, year: y, term },
@@ -35,10 +48,10 @@ function resolvePromotionTargets({ mode, level, stream, fromYear, fromTerm }) {
 
   if (mode === PROMOTION_MODES.TO_FORM_VI) {
     if (L !== 'FORM V') {
-      throw new Error('Form VI promotion requires source level FORM V');
+      throw validationError('Form VI promotion requires source level FORM V');
     }
     if (term !== 'Second Term') {
-      throw new Error('Form VI promotion requires source term Second Term');
+      throw validationError('Form VI promotion requires source term Second Term');
     }
     return {
       from: { level: L, stream: S, year: y, term },
@@ -47,7 +60,7 @@ function resolvePromotionTargets({ mode, level, stream, fromYear, fromTerm }) {
     };
   }
 
-  throw new Error(`Unknown promotion mode: ${mode}`);
+  throw validationError(`Unknown promotion mode: ${mode}`);
 }
 
 async function fetchSourceStudents(queryFn, from, termValues) {
@@ -198,6 +211,7 @@ async function executePromotion(query, withTransaction, params, username) {
 
   let promotedCount = 0;
   let skippedCount = 0;
+  let excludedCount = 0;
 
   await withTransaction(async (client) => {
     const q = (text, params) => client.query(text, params);
@@ -205,7 +219,10 @@ async function executePromotion(query, withTransaction, params, username) {
     await copyClassSubjectsAndTeachers(q, targets.from, targets.to);
 
     for (const student of students) {
-      if (excluded.has(String(student.adm_no))) continue;
+      if (excluded.has(String(student.adm_no))) {
+        excludedCount += 1;
+        continue;
+      }
 
       const exists = await destinationExists(q, targets.to, student.adm_no, toTermValues);
       if (exists) {
@@ -245,16 +262,18 @@ async function executePromotion(query, withTransaction, params, username) {
         ]
       );
 
-      // Mark the source (old) student row as PROMOTED so reports exclude it
+      // Mark the source (old) student row as PROMOTED so reports exclude it.
+      // Match legacy term labels (Term I / Term 1) as well as normalized labels.
       await client.query(
         `UPDATE students SET status = 'PROMOTED'
-         WHERE adm_no = $1 AND level = $2 AND stream = $3 AND year = $4 AND term = $5`,
+         WHERE adm_no = $1 AND level = $2 AND stream = $3 AND year = $4
+           AND term = ANY($5::text[])`,
         [
           student.adm_no,
           targets.from.level,
           targets.from.stream,
           targets.from.year,
-          targets.from.term,
+          fromTermValues,
         ]
       );
 
@@ -281,6 +300,10 @@ async function executePromotion(query, withTransaction, params, username) {
       promotedCount += 1;
     }
 
+    if (promotedCount === 0) {
+      throw validationError('No students available to promote for this class and term');
+    }
+
     await client.query(
       `INSERT INTO form_vvi_promotion_sessions (
          mode, from_level, from_stream, from_year, from_term,
@@ -300,17 +323,17 @@ async function executePromotion(query, withTransaction, params, username) {
         students.length,
         promotedCount,
         skippedCount,
-        excluded.size,
+        excludedCount,
         username || 'system',
       ]
     );
   });
 
   return {
-    message: `${targets.label}: ${promotedCount} student(s) promoted, ${skippedCount} already existed, ${excluded.size} excluded`,
+    message: `${targets.label}: ${promotedCount} student(s) promoted, ${skippedCount} already existed, ${excludedCount} excluded`,
     promoted_count: promotedCount,
     skipped_count: skippedCount,
-    excluded_count: excluded.size,
+    excluded_count: excludedCount,
     to: targets.to,
   };
 }

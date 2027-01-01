@@ -1,0 +1,2191 @@
+/* ============================================================================
+   HOMEPAGE — TECH UI
+   ----------------------------------------------------------------------------
+   Flat, engineered interface layered over the existing homepage markup.
+   • Space Grotesk for UI + headings, JetBrains Mono for labels / metadata
+   • Ink-navy + cyan/teal/amber palette on crisp light bands
+   • 1px borders, 4–6px radii, no elevation shadows, no hover lifts
+   • Buttons are flat: solid or outlined fills only — no gradients, shadows,
+     inset highlights, sheen, translateY, or scale effects
+   Loaded last (via HomePage.css) so it replaces the older homepage skins.
+   ========================================================================== */
+
+.homepage.homepage {
+  /* Typography */
+  --ht-font-display: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --ht-font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --home-font-display: var(--ht-font-display);
+  --home-font-ui: var(--ht-font-display);
+
+  /* Palette */
+  --ht-ink: #0a1524;
+  --ht-ink-2: #101d30;
+  --ht-ink-3: #16263c;
+  --ht-body: #35455a;
+  --ht-muted: #5d6f84;
+  --ht-line: #dbe3ec;
+  --ht-line-soft: #e8edf3;
+  --ht-line-strong: #b9c6d4;
+  --ht-surface: #ffffff;
+  --ht-surface-alt: #f3f6fa;
+  --ht-surface-alt-2: #eaf0f6;
+  --ht-cyan: #22d3ee;
+  --ht-cyan-bright: #67e8f9;
+  --ht-cyan-deep: #0e7490;
+  --ht-cyan-ink: #083344;
+  --ht-teal: #0d9488;
+  --ht-emerald: #10b981;
+  --ht-amber: #d97706;
+  --ht-rose: #e11d48;
+
+  /* Flatten the old theme tokens */
+  --home-radius: 6px;
+  --home-radius-sm: 4px;
+  --home-radius-pill: 4px;
+  --home-content-max: min(1240px, 100%);
+  --home-accent: var(--ht-cyan-deep);
+  --home-accent-deep: var(--ht-cyan-deep);
+  --home-accent-soft: #e6f6fa;
+  --home-accent-gradient: none;
+  --home-primary: var(--ht-cyan-deep);
+  --home-primary-deep: var(--ht-ink);
+  --home-primary-mid: var(--ht-ink-3);
+  --home-ink: var(--ht-ink);
+  --home-ink-body: var(--ht-body);
+  --home-ink-muted: var(--ht-muted);
+  --home-ink-faint: #8296ad;
+  --home-surface: var(--ht-surface);
+  --home-surface-band: var(--ht-surface-alt);
+  --home-surface-elevated: var(--ht-surface);
+  --home-border: var(--ht-line);
+  --home-border-weak: var(--ht-line-soft);
+  --home-border-strong: var(--ht-line-strong);
+  --home-frame-border: 1px solid var(--ht-line);
+  --home-frame-shadow: none;
+  --home-frame-shadow-hover: none;
+  --home-frame-shadow-elevated: none;
+  --home-frame-shadow-active: none;
+  --home-glow-accent: none;
+  --home-gold-gradient: none;
+  --home-gold-soft: #e6f6fa;
+  --home-card-border-color: var(--ht-line);
+
+  font-family: var(--ht-font-display);
+  color: var(--ht-body);
+  background: var(--ht-surface);
+}
+
+.homepage.homepage ::selection {
+  background: rgba(34, 211, 238, 0.28);
+  color: var(--ht-ink);
+}
+
+.homepage.homepage *:focus-visible {
+  outline: 2px solid var(--ht-cyan-deep);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Every non-hero band: clean alternating surface, no colour washes, no gold
+   divider runs. */
+.homepage.homepage > section:not(.main-content) {
+  background-color: var(--ht-surface);
+  background-image: none;
+  padding-top: clamp(2.5rem, 5vw, 4rem);
+  padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  border-top: 1px solid var(--ht-line-soft);
+  position: relative;
+}
+
+.homepage.homepage > section:not(.main-content)::after {
+  display: none;
+}
+
+.homepage.homepage > section.home-stats-section,
+.homepage.homepage > section.home-admissions-cta,
+.homepage.homepage > section.home-faq {
+  background-color: var(--ht-surface-alt);
+  background-image:
+    linear-gradient(rgba(10, 21, 36, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(10, 21, 36, 0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.homepage.homepage > section.home-gallery,
+.homepage.homepage > section.administration-section {
+  background-color: var(--ht-surface);
+  background-image: none;
+}
+
+.homepage.homepage > section.home-intro,
+.homepage.homepage > section.home-announcements,
+.homepage.homepage > section.home-contact-strip {
+  background-color: var(--ht-surface);
+  background-image: none;
+}
+
+/* ============================================================================
+   1. HERO
+   ========================================================================== */
+
+.homepage .main-content {
+  background: var(--ht-ink);
+}
+
+.homepage .hero-carousel {
+  background: var(--ht-ink);
+}
+
+/* Replace the animated gold hairline with a flat cyan rule. */
+.homepage.homepage .main-content::after {
+  height: 2px;
+  background: var(--ht-cyan);
+  background-size: auto;
+  opacity: 0.9;
+  animation: none;
+}
+
+.homepage .carousel-slide-media {
+  filter: saturate(0.92) contrast(1.04) brightness(0.96);
+}
+
+.homepage .carousel-slide.active .carousel-slide-media {
+  filter: saturate(0.92) contrast(1.04) brightness(0.96);
+  transform: scale(1.02);
+}
+
+/* Subtle engineering grid over the photo, with a solid ink scrim at the
+   bottom so the flat buttons sit on a calm base. */
+.homepage .carousel-overlay {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(
+      180deg,
+      rgba(6, 14, 26, 0.18) 0%,
+      rgba(6, 14, 26, 0.12) 38%,
+      rgba(6, 14, 26, 0.72) 100%
+    );
+  background-size: 56px 56px, 56px 56px, auto;
+}
+
+.homepage .hero-content-overlay,
+.homepage .hero-content-overlay--cta-only {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(6, 14, 26, 0.1) 0%,
+      rgba(6, 14, 26, 0.18) 45%,
+      rgba(6, 14, 26, 0.84) 100%
+    );
+}
+
+/* Hero buttons — flat, sharp, solid or outlined. */
+.homepage.homepage .hero-cta {
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: #0b1626;
+  color: #eef4fa;
+  font-family: var(--ht-font-display);
+  font-weight: 600;
+  font-size: clamp(0.8rem, 2vw, 0.875rem);
+  letter-spacing: 0.01em;
+  padding: 0.6rem 1.1rem;
+  min-height: 44px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.homepage.homepage .hero-cta i {
+  color: var(--ht-cyan-bright);
+  opacity: 1;
+  font-size: 0.95em;
+}
+
+.homepage.homepage .hero-cta:hover {
+  background: #16283d;
+  border-color: var(--ht-cyan-bright);
+  color: #ffffff;
+  box-shadow: none;
+  transform: none;
+}
+
+.homepage.homepage .hero-cta:active {
+  transform: none;
+}
+
+.homepage.homepage .hero-cta--primary {
+  background: var(--ht-cyan);
+  border-color: var(--ht-cyan);
+  color: #04121c;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.homepage.homepage .hero-cta--primary::after {
+  display: none;
+}
+
+.homepage.homepage .hero-cta--primary i {
+  color: #04121c;
+}
+
+.homepage.homepage .hero-cta--primary:hover {
+  background: var(--ht-cyan-bright);
+  border-color: var(--ht-cyan-bright);
+  color: #04121c;
+  transform: none;
+  box-shadow: none;
+}
+
+.homepage.homepage .hero-cta--ghost {
+  background: rgba(11, 22, 38, 0.55);
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+.homepage.homepage .hero-cta--ghost:hover {
+  background: #16283d;
+  border-style: solid;
+  border-color: var(--ht-cyan-bright);
+}
+
+/* "Ofisi" shortcut — flat mono pill-free chip. */
+.homepage.homepage .main-content a.hero-ofisi-link {
+  border-radius: 4px;
+  background: #0b1626;
+  border: 1px solid rgba(103, 232, 249, 0.55);
+  color: #d9f4fa;
+  font-family: var(--ht-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.homepage.homepage .main-content a.hero-ofisi-link i {
+  color: var(--ht-cyan-bright);
+}
+
+.homepage.homepage .main-content a.hero-ofisi-link:hover {
+  background: var(--ht-cyan);
+  border-color: var(--ht-cyan);
+  color: #04121c;
+}
+
+.homepage.homepage .main-content a.hero-ofisi-link:hover i {
+  color: #04121c;
+}
+
+/* Carousel indicators — flat bars. */
+.homepage.homepage .carousel-indicator {
+  width: 22px;
+  height: 3px;
+  border-radius: 1px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.38);
+  transition: background-color 0.18s ease, width 0.18s ease;
+}
+
+.homepage.homepage .carousel-indicator:hover {
+  background: #ffffff;
+  border-color: transparent;
+  transform: none;
+}
+
+.homepage.homepage .carousel-indicator.active {
+  width: 42px;
+  border-radius: 1px;
+  background: var(--ht-cyan);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Rector statement ticker — solid ink strip, mono type. */
+.homepage .scrolling-text-bottom,
+.homepage.homepage .scrolling-text-bottom {
+  background: #060e1a;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-top: 1px solid rgba(34, 211, 238, 0.35);
+}
+
+.homepage .scrolling-text-bottom::before,
+.homepage.homepage .scrolling-text-bottom::before {
+  display: none;
+}
+
+.homepage .scrolling-text-content,
+.homepage.homepage .scrolling-text-content {
+  font-family: var(--ht-font-mono);
+  font-size: clamp(0.7rem, 1.5vw, 0.8125rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #a9dcec;
+  text-shadow: none;
+}
+
+/* ============================================================================
+   2. SECTION HEADINGS + SHARED LINKS
+   ========================================================================== */
+
+.homepage.homepage .home-section-title,
+.homepage.homepage .administration-title {
+  font-family: var(--ht-font-display);
+  font-weight: 700;
+  font-size: clamp(1.45rem, 2.8vw, 2.1rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ht-ink);
+  background-image: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+  padding-bottom: 0;
+  width: auto;
+}
+
+.homepage.homepage .home-section-title::after,
+.homepage.homepage .administration-title::after {
+  display: none;
+}
+
+.homepage.homepage .home-section-title > i,
+.homepage.homepage .administration-title > .administration-title-icon {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  color: var(--ht-cyan-bright) !important;
+  background-image: none !important;
+  background-color: var(--ht-ink) !important;
+  border: 1px solid var(--ht-ink);
+  box-shadow: none !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+.homepage.homepage .home-section-header--row .home-section-title > i {
+  background-color: var(--ht-ink) !important;
+}
+
+.homepage.homepage .home-section-subtitle,
+.homepage.homepage .administration-subtitle {
+  font-family: var(--ht-font-display);
+  font-size: clamp(0.9rem, 1.6vw, 1rem);
+  color: var(--ht-muted);
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+
+.homepage.homepage .home-section-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-family: var(--ht-font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ht-cyan-deep);
+}
+
+.homepage.homepage .home-section-eyebrow::before {
+  content: '//';
+  color: var(--ht-cyan-deep);
+  font-weight: 600;
+}
+
+.homepage.homepage .home-section-eyebrow::after {
+  display: none;
+}
+
+/* Flat outline "view all" style links. */
+.homepage.homepage .home-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--ht-line-strong);
+  border-radius: 4px;
+  background: var(--ht-surface);
+  color: var(--ht-ink);
+  font-family: var(--ht-font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.homepage.homepage .home-view-all:hover {
+  background: var(--ht-ink);
+  border-color: var(--ht-ink);
+  color: #ffffff;
+  gap: 0.5rem;
+}
+
+.homepage.homepage .home-view-all:hover i {
+  transform: none;
+}
+
+.homepage.homepage .home-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+  font-family: var(--ht-font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ht-cyan-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.16s ease;
+}
+
+.homepage.homepage .home-text-link:hover {
+  color: var(--ht-ink);
+  gap: 0.45rem;
+}
+
+.homepage.homepage .home-text-link:hover i {
+  transform: none;
+}
+
+.homepage.homepage .home-announce-readmore {
+  font-family: var(--ht-font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ht-cyan-deep);
+}
+
+.homepage.homepage .home-announce-readmore:hover {
+  color: var(--ht-ink);
+  gap: 0.35rem;
+}
+
+.homepage.homepage .home-announce-readmore:hover::after {
+  transform: none;
+}
+
+.homepage.homepage .home-announce-readmore::after {
+  content: '→';
+  font-family: var(--ht-font-mono);
+  font-weight: 500;
+  font-size: 0.9em;
+}
+
+.homepage.homepage .home-announce-meta time::before {
+  content: '';
+  display: none;
+}
+
+/* ============================================================================
+   3. STATS
+   ========================================================================== */
+
+.homepage.homepage .home-stats-grid {
+  gap: clamp(0.75rem, 1.6vw, 1rem);
+}
+
+.homepage.homepage .home-stat-card {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  padding: clamp(1.25rem, 2.6vw, 1.75rem);
+  border: 1px solid #1d2f46;
+  border-radius: 4px;
+  background-color: #0a1626;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+  box-shadow: none;
+  transition: border-color 0.16s ease;
+}
+
+.homepage.homepage .home-stat-card--graduates,
+.homepage.homepage .home-stat-card--enrolled,
+.homepage.homepage .home-stat-card--year {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.homepage.homepage .home-stat-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: #33506e;
+}
+
+.homepage.homepage .home-stat-card::before,
+.homepage.homepage .home-stat-card--graduates::before,
+.homepage.homepage .home-stat-card--enrolled::before,
+.homepage.homepage .home-stat-card--year::before {
+  height: 2px;
+  opacity: 1;
+}
+
+.homepage.homepage .home-stat-card--graduates::before {
+  background: var(--ht-cyan);
+}
+
+.homepage.homepage .home-stat-card--enrolled::before {
+  background: #34d399;
+}
+
+.homepage.homepage .home-stat-card--year::before {
+  background: #fbbf24;
+}
+
+.homepage.homepage .home-stat-card .home-stat-icon,
+.homepage.homepage .home-stat-card--graduates .home-stat-icon,
+.homepage.homepage .home-stat-card--enrolled .home-stat-icon,
+.homepage.homepage .home-stat-card--year .home-stat-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 4px;
+  font-size: 1.05rem;
+  margin-bottom: 0.9rem;
+  box-shadow: none;
+  transition: none;
+}
+
+.homepage.homepage .home-stat-card--graduates .home-stat-icon {
+  color: var(--ht-cyan-bright);
+  background: rgba(34, 211, 238, 0.12);
+  border: 1px solid rgba(34, 211, 238, 0.38);
+}
+
+.homepage.homepage .home-stat-card--enrolled .home-stat-icon {
+  color: #6ee7b7;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.38);
+}
+
+.homepage.homepage .home-stat-card--year .home-stat-icon {
+  color: #fcd34d;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+}
+
+.homepage.homepage .home-stat-card:hover .home-stat-icon,
+.homepage.homepage .home-stat-card--graduates:hover .home-stat-icon,
+.homepage.homepage .home-stat-card--enrolled:hover .home-stat-icon,
+.homepage.homepage .home-stat-card--year:hover .home-stat-icon {
+  transform: none;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.homepage.homepage .home-stat-card .home-stat-number,
+.homepage.homepage .home-stat-card--graduates .home-stat-number,
+.homepage.homepage .home-stat-card--enrolled .home-stat-number,
+.homepage.homepage .home-stat-card--year .home-stat-number {
+  font-family: var(--ht-font-mono);
+  font-weight: 600;
+  font-size: clamp(1.85rem, 4.2vw, 2.5rem);
+  letter-spacing: -0.04em;
+  margin-bottom: 0.4rem;
+  background-image: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+
+.homepage.homepage .home-stat-card--graduates .home-stat-number {
+  color: var(--ht-cyan-bright);
+}
+
+.homepage.homepage .home-stat-card--enrolled .home-stat-number {
+  color: #6ee7b7;
+}
+
+.homepage.homepage .home-stat-card--year .home-stat-number {
+  color: #fcd34d;
+}
+
+.homepage.homepage .home-stat-card .home-stat-label {
+  font-family: var(--ht-font-display);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #dbe4ef;
+  letter-spacing: 0.01em;
+}
+
+.homepage.homepage .home-stat-card .home-stat-label-en,
+.homepage.homepage .home-stat-card .home-stat-meta {
+  font-family: var(--ht-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  color: #8498b0;
+}
+
+/* ============================================================================
+   4. INTRO PANEL
+   ========================================================================== */
+
+.homepage.homepage .home-framed-panel.home-intro-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 230px) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3.5vw, 2.75rem);
+  align-items: start;
+  padding: clamp(1.35rem, 3.2vw, 2.25rem);
+  background: var(--ht-surface);
+  border: 1px solid var(--ht-line);
+  border-radius: 6px;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.homepage.homepage .home-intro-panel::before {
+  width: 3px;
+  background: var(--ht-cyan-deep);
+}
+
+.homepage.homepage .home-intro-rector {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 1rem;
+  background: var(--ht-surface-alt);
+  border: 1px solid var(--ht-line-soft);
+  border-radius: 4px;
+}
+
+.homepage.homepage .home-intro-rector .home-intro-rector-frame {
+  width: clamp(88px, 14vw, 120px);
+  border-radius: 4px;
+  box-shadow: none;
+  border: 1px solid var(--ht-line);
+}
+
+.homepage.homepage .home-intro-rector-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.homepage.homepage .home-intro-rector-name {
+  font-family: var(--ht-font-display);
+  font-weight: 600;
+  font-size: clamp(1rem, 2.1vw, 1.15rem);
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--ht-ink);
+  text-align: left;
+  margin: 0 0 0.3rem;
+}
+
+.homepage.homepage .home-intro-rector-title {
+  font-family: var(--ht-font-mono);
+  font-weight: 500;
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  color: var(--ht-cyan-deep);
+  text-align: left;
+}
+
+.homepage.homepage .home-intro-content .home-section-title {
+  font-family: var(--ht-font-display);
+  font-size: clamp(1.5rem, 3.2vw, 2.15rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ht-ink);
+  background-image: none;
+  -webkit-text-fill-color: currentColor;
+  padding-bottom: 0;
+  margin-bottom: 0.65rem;
+}
+
+.homepage.homepage .home-intro-content .home-section-title::after {
+  display: none;
+}
+
+.homepage.homepage .home-intro-text {
+  color: var(--ht-body);
+  font-size: clamp(0.94rem, 1.7vw, 1.02rem);
+  line-height: 1.7;
+  max-width: 64ch;
+  margin-bottom: 1rem;
+}
+
+.homepage.homepage .home-intro-text strong {
+  color: var(--ht-ink);
+  font-weight: 600;
+}
+
+.homepage.homepage .home-cms-section .content-card,
+.homepage.homepage .home-cms-body.content-card {
+  border: 1px solid var(--ht-line);
+  border-radius: 6px;
+  box-shadow: none;
+  background: var(--ht-surface);
+}
+
+/* ============================================================================
+   5. ANNOUNCEMENTS
+   ========================================================================== */
+
+.homepage.homepage .home-announce-list {
+  gap: clamp(0.75rem, 1.8vw, 1rem);
+}
+
+.homepage.homepage .home-announce-item,
+.homepage.homepage .home-announce-list .home-announce-item:nth-child(n) {
+  background-color: var(--ht-surface);
+  background-image: none;
+  border: 1px solid var(--ht-line);
+  border-radius: 4px;
+  box-shadow: none;
+  padding: clamp(1.05rem, 2.4vw, 1.4rem);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.homepage.homepage .home-announce-item::before {
+  height: 2px;
+}
+
+.homepage.homepage .home-announce-list .home-announce-item:nth-child(3n + 1)::before {
+  background: var(--ht-cyan-deep);
+}
+
+.homepage.homepage .home-announce-list .home-announce-item:nth-child(3n + 2)::before {
+  background: var(--ht-teal);
+}
+
+.homepage.homepage .home-announce-list .home-announce-item:nth-child(3n + 3)::before {
+  background: var(--ht-amber);
+}
+
+.homepage.homepage .home-announce-item:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--ht-line-strong);
+  background-color: #fbfcfe;
+}
+
+.homepage.homepage .home-announce-meta {
+  font-family: var(--ht-font-mono);
+  gap: 0.45rem 0.6rem;
+  margin-bottom: 0.65rem;
+}
+
+.homepage.homepage .home-announce-meta time {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--ht-line);
+  border-radius: 3px;
+  background: var(--ht-surface-alt);
+  color: #465b73;
+  font-family: var(--ht-font-mono);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.homepage.homepage .home-announce-title {
+  font-family: var(--ht-font-display);
+  font-weight: 600;
+  font-size: clamp(1.05rem, 2vw, 1.2rem);
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--ht-ink);
+  margin-bottom: 0.5rem;
+}
+
+.homepage.homepage .home-announce-excerpt {
+  color: var(--ht-body);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  margin-bottom: 0.85rem;
+}
+
+.homepage.homepage .home-announce-priority {
+  border-radius: 3px;
+  font-family: var(--ht-font-mono);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  border: 1px solid transparent;
+}
+
+.homepage.homepage .home-announce-priority--high {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+/* ============================================================================
+   6. ADMISSIONS CTA — flat dark ink panel
+   ========================================================================== */
+
+.homepage.homepage .home-admissions-cta .home-admissions-cta__frame {
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: clamp(1.5rem, 3.5vw, 2.75rem);
+  padding: clamp(1.5rem, 3.5vw, 2.5rem);
+  background-color: var(--ht-ink);
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  border: 1px solid #1d2f46;
+  border-radius: 6px;
+  box-shadow: none;
+  color: #cbd5e1;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-cta__frame::before {
+  width: 3px;
+  opacity: 1;
+  background: var(--ht-cyan);
+}
+
+.homepage.homepage .home-admissions-cta .home-section-eyebrow {
+  color: var(--ht-cyan-bright);
+}
+
+.homepage.homepage .home-admissions-cta .home-section-eyebrow::before {
+  color: var(--ht-cyan-bright);
+}
+
+.homepage.homepage .home-admissions-cta__title {
+  font-family: var(--ht-font-display);
+  font-weight: 700;
+  font-size: clamp(1.6rem, 3.4vw, 2.35rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: #ffffff;
+  margin-bottom: 0.8rem;
+}
+
+.homepage.homepage .home-admissions-cta__lead {
+  color: #b8c7d9;
+  line-height: 1.68;
+  font-size: clamp(0.92rem, 1.8vw, 1rem);
+  margin-bottom: 1.1rem;
+}
+
+.homepage.homepage .home-admissions-cta__lead-en {
+  color: #8498b0;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-steps {
+  gap: 0.6rem;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-steps li {
+  color: #c3d0df;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-steps li span {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 4px;
+  background: #10263c;
+  border: 1px solid #27506f;
+  color: var(--ht-cyan-bright);
+  font-family: var(--ht-font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  box-shadow: none;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-steps li:hover span {
+  transform: none;
+  box-shadow: none;
+  background: var(--ht-cyan);
+  border-color: var(--ht-cyan);
+  color: #04121c;
+}
+
+.homepage.homepage .home-admissions-cta__actions {
+  gap: 0.6rem;
+  max-width: none;
+}
+
+/* Buttons: flat rectangles, solid or outlined, no depth of any kind. */
+.homepage.homepage .home-admissions-cta .home-admissions-btn {
+  min-height: 46px;
+  padding: 0.7rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+  background: transparent;
+  color: #e9f1f9;
+  font-family: var(--ht-font-display);
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.005em;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-btn:hover {
+  background: #16283d;
+  border-color: var(--ht-cyan-bright);
+  color: #ffffff;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-btn:active {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-btn--primary {
+  background: var(--ht-cyan);
+  border-color: var(--ht-cyan);
+  color: #04121c;
+  font-weight: 700;
+  box-shadow: none !important;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-btn--primary::after {
+  display: none;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-btn--primary:hover {
+  background: var(--ht-cyan-bright);
+  border-color: var(--ht-cyan-bright);
+  color: #04121c;
+  box-shadow: none !important;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-btn--secondary {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #e9f1f9;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-btn--secondary:hover {
+  background: #16283d;
+  border-color: var(--ht-cyan-bright);
+  color: #ffffff;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-btn--download {
+  background: transparent;
+  border-color: rgba(125, 211, 252, 0.45);
+  color: #bae6fd;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-btn--download:hover {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: #7dd3fc;
+  color: #e0f2fe;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-btn--phone {
+  background: transparent;
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+
+.homepage.homepage .home-admissions-cta .home-admissions-btn--phone:hover {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: #34d399;
+  color: #d1fae5;
+}
+
+.homepage.homepage .home-admissions-btn > i {
+  color: currentColor;
+  opacity: 0.95;
+}
+
+/* ============================================================================
+   7. GALLERY
+   ========================================================================== */
+
+.homepage.homepage .home-gallery-grid {
+  gap: clamp(0.75rem, 1.8vw, 1rem);
+}
+
+.homepage.homepage .home-gallery-item {
+  border: 1px solid var(--ht-line);
+  border-radius: 4px;
+  background: var(--ht-surface);
+  box-shadow: none;
+  transition: border-color 0.16s ease;
+}
+
+.homepage.homepage .home-gallery-item:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--ht-cyan-deep);
+}
+
+.homepage.homepage .home-gallery-item__media {
+  background: var(--ht-surface-alt-2);
+}
+
+.homepage.homepage .home-gallery-item__media::after {
+  content: '+';
+  font-family: var(--ht-font-mono);
+  font-weight: 500;
+  background: linear-gradient(180deg, transparent 55%, rgba(6, 14, 26, 0.42) 100%);
+  color: transparent;
+  border-radius: 0;
+}
+
+.homepage.homepage .home-gallery-item:hover .home-gallery-item__media::after {
+  background: linear-gradient(180deg, rgba(6, 14, 26, 0.15), rgba(6, 14, 26, 0.55));
+  color: #ffffff;
+}
+
+.homepage.homepage .home-gallery-item:hover img {
+  transform: scale(1.02);
+}
+
+.homepage.homepage .home-gallery-caption {
+  background: var(--ht-surface);
+  border-top: 1px solid var(--ht-line-soft);
+  color: var(--ht-ink);
+  font-family: var(--ht-font-display);
+  font-weight: 500;
+  font-size: 0.82rem;
+  padding: 0.7rem 0.8rem 0.8rem;
+}
+
+.homepage.homepage .home-gallery-caption--placeholder {
+  color: var(--ht-muted);
+}
+
+.homepage.homepage .home-gallery-lightbox,
+.homepage.homepage .admin-profile-modal {
+  background: rgba(4, 10, 20, 0.88);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.homepage.homepage .home-gallery-lightbox-close {
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: #0a1626;
+  color: #ffffff;
+  box-shadow: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.homepage.homepage .home-gallery-lightbox-close:hover {
+  background: var(--ht-cyan);
+  border-color: var(--ht-cyan);
+  color: #04121c;
+  transform: none;
+}
+
+.homepage.homepage .home-gallery-lightbox-close:active {
+  transform: none;
+}
+
+.homepage.homepage .home-gallery-lightbox-caption {
+  font-family: var(--ht-font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  color: #e2e8f0;
+}
+
+/* ============================================================================
+   8. LEADERSHIP
+   ========================================================================== */
+
+.homepage.homepage .administrators-grid {
+  gap: clamp(0.75rem, 1.8vw, 1rem);
+}
+
+.homepage.homepage .admin-card--named {
+  border: 1px solid var(--ht-line);
+  border-radius: 4px;
+  background: var(--ht-surface);
+  box-shadow: none;
+  transition: border-color 0.16s ease;
+}
+
+.homepage.homepage .admin-card--named:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--ht-cyan-deep);
+}
+
+.homepage.homepage .admin-photo-frame,
+.homepage.homepage .admin-card--named .admin-photo-frame,
+.homepage.homepage .admin-profile-modal .admin-photo-frame {
+  border-radius: 0;
+  background: var(--ht-surface-alt-2);
+  box-shadow: none;
+  transition: none;
+}
+
+.homepage.homepage .admin-photo-frame:hover {
+  box-shadow: none;
+  transform: none;
+}
+
+.homepage.homepage .admin-card--named:hover .admin-photo-inner {
+  transform: none;
+}
+
+.homepage.homepage .admin-photo-placeholder {
+  background: var(--ht-surface-alt-2);
+  color: var(--ht-muted);
+}
+
+.homepage.homepage .admin-photo-placeholder-icon {
+  color: #94a3b8;
+}
+
+.homepage.homepage .admin-card-body {
+  background: var(--ht-surface);
+  border-top: 1px solid var(--ht-line-soft);
+  padding: 0.95rem 0.85rem 1.05rem;
+}
+
+.homepage.homepage .admin-card--named .admin-name,
+.homepage.homepage .admin-name {
+  font-family: var(--ht-font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--ht-ink);
+  margin-bottom: 0.3rem;
+}
+
+.homepage.homepage .admin-card--named .admin-title,
+.homepage.homepage .admin-title {
+  font-family: var(--ht-font-mono);
+  font-weight: 500;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ht-cyan-deep);
+}
+
+.homepage.homepage .admin-profile-modal-content {
+  border: 1px solid var(--ht-line);
+  border-radius: 6px;
+  background: var(--ht-surface);
+  box-shadow: none;
+  padding: 2rem 1.5rem 1.6rem;
+}
+
+.homepage.homepage .admin-profile-modal-close {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  border: 1px solid var(--ht-line);
+  background: var(--ht-surface-alt);
+  color: var(--ht-ink);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.homepage.homepage .admin-profile-modal-close:hover,
+.homepage.homepage .admin-profile-modal-close:active {
+  transform: none;
+}
+
+.homepage.homepage .admin-profile-modal-close:hover {
+  background: var(--ht-ink);
+  border-color: var(--ht-ink);
+  color: #ffffff;
+}
+
+.homepage.homepage .admin-name--modal {
+  font-size: clamp(1.15rem, 3vw, 1.45rem);
+  margin: 0.65rem 0 0.35rem;
+}
+
+.homepage.homepage .admin-title--modal {
+  font-family: var(--ht-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--ht-cyan-deep);
+  margin-bottom: 0.9rem;
+}
+
+.homepage.homepage .admin-year-badge,
+.homepage.homepage .admin-year-badge--modal {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--ht-line);
+  border-radius: 3px;
+  background: var(--ht-surface-alt);
+  color: #334155;
+  font-family: var(--ht-font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.homepage.homepage .admin-year-badge-icon {
+  color: var(--ht-cyan-deep);
+}
+
+/* ============================================================================
+   9. FAQ
+   ========================================================================== */
+
+.homepage.homepage .home-faq-list {
+  gap: 0.6rem;
+}
+
+.homepage.homepage .home-faq-item {
+  border: 1px solid var(--ht-line);
+  border-radius: 4px;
+  background: var(--ht-surface);
+  box-shadow: none;
+  transition: border-color 0.16s ease;
+}
+
+.homepage.homepage .home-faq-item:hover {
+  border-color: var(--ht-line-strong);
+  box-shadow: none;
+}
+
+.homepage.homepage .home-faq-item.is-open {
+  border-color: var(--ht-cyan-deep);
+  box-shadow: none;
+}
+
+.homepage.homepage .home-faq-question {
+  padding: 0.95rem 1.1rem;
+  font-family: var(--ht-font-display);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: -0.005em;
+  color: var(--ht-ink);
+  background: transparent;
+  transition: background-color 0.16s ease;
+}
+
+.homepage.homepage .home-faq-question:hover {
+  background: #f8fafc;
+  color: var(--ht-ink);
+}
+
+.homepage.homepage .home-faq-question::before {
+  display: none;
+}
+
+.homepage.homepage .home-faq-item.is-open .home-faq-question {
+  color: var(--ht-ink);
+}
+
+.homepage.homepage .home-faq-chevron {
+  font-size: 0.8rem;
+  color: var(--ht-muted);
+}
+
+.homepage.homepage .home-faq-chevron.is-open {
+  color: var(--ht-cyan-deep);
+  transform: rotate(180deg);
+}
+
+.homepage.homepage .home-faq-answer {
+  border-top: 1px solid var(--ht-line-soft);
+  padding: 0 1.1rem 1.05rem;
+}
+
+.homepage.homepage .home-faq-answer p {
+  color: var(--ht-body);
+  font-size: 0.92rem;
+  line-height: 1.7;
+  margin: 0.8rem 0 0;
+}
+
+.homepage.homepage .home-faq-category {
+  margin-top: 0.6rem;
+  padding: 0.18rem 0.5rem;
+  border: 1px solid var(--ht-line);
+  border-radius: 3px;
+  background: var(--ht-surface-alt);
+  color: #465b73;
+  font-family: var(--ht-font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.homepage.homepage .home-faq-help {
+  border-top: 1px solid var(--ht-line);
+  color: var(--ht-muted);
+  font-size: 0.875rem;
+}
+
+.homepage.homepage .home-faq-help a {
+  color: var(--ht-cyan-deep);
+  font-weight: 600;
+}
+
+.homepage.homepage .home-faq-help a:hover {
+  color: var(--ht-ink);
+}
+
+/* ============================================================================
+   10. CONTACT STRIP
+   ========================================================================== */
+
+.homepage.homepage .home-contact-grid {
+  gap: clamp(0.75rem, 1.8vw, 1rem);
+}
+
+.homepage.homepage .home-contact-card,
+.homepage.homepage .home-contact-card.home-contact-card--phone,
+.homepage.homepage .home-contact-card.home-contact-card--email,
+.homepage.homepage .home-contact-card.home-contact-card--whatsapp,
+.homepage.homepage .home-contact-card.home-contact-card--location {
+  background-color: var(--ht-surface);
+  background-image: none;
+  border: 1px solid var(--ht-line);
+  border-top-width: 2px;
+  border-top-style: solid;
+  border-radius: 4px;
+  box-shadow: none;
+  padding: clamp(1.2rem, 2.5vw, 1.6rem) clamp(0.75rem, 1.8vw, 1rem);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.homepage.homepage .home-contact-card.home-contact-card--phone {
+  border-top-color: var(--ht-cyan-deep);
+}
+
+.homepage.homepage .home-contact-card.home-contact-card--email {
+  border-top-color: #4f46e5;
+}
+
+.homepage.homepage .home-contact-card.home-contact-card--whatsapp {
+  border-top-color: #059669;
+}
+
+.homepage.homepage .home-contact-card.home-contact-card--location {
+  border-top-color: var(--ht-amber);
+}
+
+.homepage.homepage .home-contact-card:hover,
+.homepage.homepage .home-contact-card.home-contact-card--phone:hover,
+.homepage.homepage .home-contact-card.home-contact-card--email:hover,
+.homepage.homepage .home-contact-card.home-contact-card--whatsapp:hover,
+.homepage.homepage .home-contact-card.home-contact-card--location:hover {
+  transform: none;
+  box-shadow: none;
+  background-color: #fbfcfe;
+  border-color: var(--ht-line-strong);
+}
+
+.homepage.homepage .home-contact-card-icon,
+.homepage.homepage .home-contact-card-icon--phone,
+.homepage.homepage .home-contact-card-icon--email,
+.homepage.homepage .home-contact-card-icon--whatsapp,
+.homepage.homepage .home-contact-card-icon--location {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 4px;
+  font-size: 1.05rem;
+  background-image: none;
+  box-shadow: none;
+  border: 1px solid transparent;
+  transition: none;
+}
+
+.homepage.homepage .home-contact-card.home-contact-card--phone .home-contact-card-icon {
+  background-color: rgba(8, 145, 178, 0.12);
+  border-color: rgba(8, 145, 178, 0.32);
+  color: var(--ht-cyan-deep);
+}
+
+.homepage.homepage .home-contact-card.home-contact-card--email .home-contact-card-icon {
+  background-color: rgba(79, 70, 229, 0.1);
+  border-color: rgba(79, 70, 229, 0.3);
+  color: #4338ca;
+}
+
+.homepage.homepage .home-contact-card.home-contact-card--whatsapp .home-contact-card-icon {
+  background-color: rgba(5, 150, 105, 0.12);
+  border-color: rgba(5, 150, 105, 0.32);
+  color: #047857;
+}
+
+.homepage.homepage .home-contact-card.home-contact-card--location .home-contact-card-icon {
+  background-color: rgba(217, 119, 6, 0.12);
+  border-color: rgba(217, 119, 6, 0.32);
+  color: #b45309;
+}
+
+.homepage.homepage .home-contact-card .home-contact-card-icon i {
+  color: currentColor;
+}
+
+.homepage.homepage .home-contact-card:hover .home-contact-card-icon {
+  transform: none;
+}
+
+.homepage.homepage .home-contact-card .home-contact-label {
+  font-family: var(--ht-font-mono);
+  font-size: 0.63rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ht-muted);
+}
+
+.homepage.homepage .home-contact-card .home-contact-value {
+  font-family: var(--ht-font-display);
+  font-weight: 600;
+  font-size: clamp(0.84rem, 1.6vw, 0.94rem);
+  color: var(--ht-ink);
+}
+
+.homepage.homepage .home-contact-page-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: clamp(1rem, 2.5vw, 1.4rem);
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--ht-line-strong);
+  border-radius: 4px;
+  background: var(--ht-surface);
+  color: var(--ht-ink);
+  font-family: var(--ht-font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.homepage.homepage .home-contact-page-link:hover {
+  background: var(--ht-ink);
+  border-color: var(--ht-ink);
+  color: #ffffff;
+  gap: 0.5rem;
+}
+
+.homepage.homepage .home-contact-page-link:hover i {
+  transform: none;
+}
+
+/* ============================================================================
+   11. RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .homepage.homepage .home-framed-panel.home-intro-panel {
+    grid-template-columns: minmax(0, 190px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .homepage.homepage .home-framed-panel.home-intro-panel {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .homepage.homepage .home-intro-rector {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .homepage.homepage .home-intro-rector .home-intro-rector-frame {
+    width: clamp(72px, 20vw, 96px);
+    flex-shrink: 0;
+  }
+
+  .homepage.homepage .home-intro-rector-info {
+    align-items: flex-start;
+  }
+
+  .homepage.homepage .home-admissions-cta .home-admissions-cta__frame {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .homepage.homepage .hero-cta {
+    padding: 0.45rem 0.5rem;
+    font-size: 0.74rem;
+    gap: 0.35rem;
+  }
+
+  .homepage.homepage .hero-cta i {
+    font-size: 0.85em;
+  }
+
+  .homepage.homepage .scrolling-text-content {
+    font-size: 0.68rem;
+  }
+
+  .homepage.homepage .home-view-all {
+    padding: 0.42rem 0.65rem;
+    font-size: 0.64rem;
+  }
+
+  .homepage.homepage .home-section-title,
+  .homepage.homepage .administration-title {
+    font-size: clamp(1.25rem, 5vw, 1.6rem);
+  }
+
+  .homepage.homepage .home-section-title > i,
+  .homepage.homepage .administration-title > .administration-title-icon {
+    width: 2.05rem;
+    height: 2.05rem;
+    font-size: 0.85rem;
+  }
+
+  .homepage.homepage .home-contact-page-link {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .homepage.homepage .home-stat-card .home-stat-number {
+    font-size: 1.75rem;
+  }
+
+  .homepage.homepage .admin-profile-modal-content {
+    padding: 1.6rem 1rem 1.25rem;
+  }
+}
+
+/* ============================================================================
+   12. HOME HEADER / FOOTER / CHATBOT — scoped to the home page via
+       body.home-tech-page so other public pages keep their own skin
+   ========================================================================== */
+
+.home-tech-page .public-layout .header {
+  background: #060e1a;
+  color: #e2e8f0;
+  border-bottom: 1px solid #1b2c43;
+  font-family: var(--ht-font-display, 'Space Grotesk', system-ui, sans-serif);
+}
+
+.home-tech-page .header .header-content {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0.7rem clamp(0.9rem, 2.6vw, 1.75rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  overflow: visible;
+}
+
+.home-tech-page .header .school-branding {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  background-image: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  justify-content: flex-start;
+  text-align: left;
+  overflow: visible;
+}
+
+.home-tech-page .header .school-info {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'crest title'
+    'crest tagline';
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.1rem;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+  overflow: visible;
+}
+
+.home-tech-page .header .school-info__visual-row {
+  display: contents;
+}
+
+.home-tech-page .header .school-info h1 {
+  grid-area: title;
+  align-self: end;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: clamp(0.86rem, 1.35vw, 1.02rem);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  color: #ffffff;
+  text-align: left;
+  margin: 0;
+  padding: 0;
+  width: auto;
+  max-width: 100%;
+  text-shadow: none;
+}
+
+.home-tech-page .header .school-crest {
+  grid-area: crest;
+  align-self: center;
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border: 1px solid #22405a;
+  border-radius: 4px;
+  background: #0b1626;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.home-tech-page .header .school-crest i {
+  color: #67e8f9;
+  font-size: 22px;
+}
+
+.home-tech-page .header .header-tropical-frame,
+.home-tech-page .header .header-tropical-frame:hover {
+  width: 100%;
+  margin: 0;
+  transform: none;
+  filter: none;
+}
+
+.home-tech-page .header .header-tropical-frame__wood,
+.home-tech-page .header .header-tropical-frame__mat {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.home-tech-page .header .header-tropical-frame__img,
+.home-tech-page .header .school-info__visual-row .header-tropical-frame__img--logo {
+  height: 36px;
+  width: 100%;
+  aspect-ratio: auto;
+  border-radius: 2px;
+  object-fit: contain;
+}
+
+.home-tech-page .header .school-info__motto {
+  grid-area: tagline;
+  align-self: start;
+  display: block;
+  padding: 0;
+  text-align: left;
+  gap: 0;
+  min-width: 0;
+}
+
+.home-tech-page .header .school-info__motto .tagline {
+  margin: 0;
+  padding: 0;
+  width: auto;
+  max-width: 100%;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.6rem;
+  font-weight: 400;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  line-height: 1.45;
+  color: #78a9bd;
+  text-align: left;
+}
+
+.home-tech-page .header .school-info__motto .banner,
+.home-tech-page .header .patron-saint {
+  display: none !important;
+}
+
+/* Nav — flat tabs on the dark bar */
+.home-tech-page .public-layout .header .navigation {
+  flex: 0 1 auto;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  --nav-pill-min-h: 40px;
+  --nav-dropdown-item-bg: #0f1d30;
+  --nav-dropdown-item-border: #1b3046;
+  --nav-dropdown-item-bg-hover: #16283d;
+  --nav-dropdown-item-bg-active: #13314a;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-links > li {
+  flex: 0 0 auto;
+  height: 40px;
+  min-height: 40px;
+  align-self: center;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-links > li.nav-category-wrapper {
+  height: 40px;
+  min-height: 40px;
+}
+
+.home-tech-page .public-layout .header .navigation::after {
+  display: none;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-container {
+  width: auto;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-links {
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-container .nav-links > li.nav-pill-slot--home {
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  background-color: #0c1a2c;
+  border: 1px solid #1d3a53;
+  border-radius: 4px;
+  box-shadow: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.home-tech-page .public-layout .header .navigation--fine-pointer .nav-pill-slot--home:hover {
+  background-color: #12263c;
+  border-color: #2c5a76;
+  box-shadow: none;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-pill-slot--home:has(.nav-pill-home.active) {
+  background-color: #0f2236;
+  border-color: #22d3ee;
+  box-shadow: none;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-pill-slot--home .nav-pill-home,
+.home-tech-page .public-layout .header .navigation .nav-pill-slot--home .nav-pill-home.active {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-pill,
+.home-tech-page .public-layout .header .navigation button.nav-pill {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: auto;
+  min-height: 40px;
+  height: 40px;
+  padding: 0.35rem 0.72rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-color: transparent;
+  color: #b9c9da;
+  box-shadow: none;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-pill-slot--home .nav-pill-home {
+  min-height: 0;
+  height: 100%;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-pill .nav-link-text {
+  text-transform: none;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+.home-tech-page .public-layout .header .navigation--fine-pointer .nav-pill:hover:not(.nav-pill-home) {
+  background-color: #12263c;
+  border-color: #2c5a76;
+  color: #ffffff;
+  box-shadow: none;
+  transform: none;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-pill.nav-category-btn.category-active,
+.home-tech-page .public-layout .header .navigation .nav-pill.nav-category-btn.open {
+  background-color: #0f2236;
+  border-color: #2c5a76;
+  color: #e6f6fa;
+  box-shadow: none;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-pill.nav-category-btn.category-active .nav-link-text,
+.home-tech-page .public-layout .header .navigation .nav-pill.nav-category-btn.open .nav-link-text,
+.home-tech-page .public-layout .header .navigation .nav-pill-home.active .nav-link-text {
+  color: #e6f6fa !important;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-pill > i:not(.nav-category-chevron),
+.home-tech-page .public-layout .header .navigation .nav-pill:hover > i:not(.nav-category-chevron) {
+  font-size: 0.86rem;
+  color: #67e8f9 !important;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-category-chevron {
+  font-size: 0.56rem !important;
+  color: #7b93ab !important;
+}
+
+.home-tech-page .public-layout .header .navigation .navigation--fine-pointer .nav-pill:hover .nav-category-chevron,
+.home-tech-page .public-layout .header .navigation--fine-pointer .nav-pill:hover .nav-category-chevron {
+  color: #a9c3d8 !important;
+}
+
+/* Dropdown */
+.home-tech-page .public-layout .header .nav-links .nav-category-dropdown {
+  background: #0b1626;
+  border: 1px solid #1d3a53;
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 0.35rem;
+  gap: 0.25rem;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a,
+.home-tech-page .public-layout .header .nav-links .nav-category-dropdown a {
+  background-color: #0f1d30;
+  border: 1px solid #1b3046;
+  border-radius: 3px;
+  box-shadow: none;
+  color: #dbe7f3;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.86rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  padding: 0.55rem 0.7rem;
+  transform: none;
+}
+
+.home-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a::after {
+  display: none;
+}
+
+.home-tech-page .public-layout .header .navigation--fine-pointer .nav-links .nav-category-dropdown a:hover {
+  background-color: #16283d;
+  border-color: #2c5a76;
+  color: #ffffff;
+  box-shadow: none;
+  transform: none;
+}
+
+.home-tech-page .public-layout .header .nav-links .nav-category-dropdown a.active {
+  background-color: #13314a;
+  border-color: #22d3ee;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.home-tech-page .public-layout .header .nav-links .nav-category-dropdown a > i,
+.home-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a > i {
+  color: #67e8f9 !important;
+}
+
+.home-tech-page .public-layout .header .nav-links .nav-category-dropdown a span,
+.home-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a .nav-dropdown-item__label {
+  color: inherit;
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: 0.005em;
+}
+
+.home-tech-page .public-layout .header .nav-links .nav-category-dropdown a .nav-dropdown-item__sub,
+.home-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a .nav-dropdown-item__sub {
+  color: #88a0b8;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.64rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.home-tech-page .public-layout .header .navigation--fine-pointer .nav-links .nav-category-dropdown a:hover .nav-dropdown-item__label,
+.home-tech-page .public-layout .header .navigation .nav-links .nav-category-dropdown a.active .nav-dropdown-item__label {
+  color: #ffffff;
+}
+
+.home-tech-page .public-layout .header .nav-pill:focus-visible,
+.home-tech-page .public-layout .header .nav-links .nav-category-dropdown a:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+/* Footer — quiet ink slab, mono labels */
+.home-tech-page .site-footer {
+  background: #060e1a;
+  border-top: 1px solid #1b2c43;
+  color: #aebcd0;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+}
+
+.home-tech-page .site-footer__inner {
+  max-width: 1240px;
+}
+
+.home-tech-page .site-footer__nav-heading,
+.home-tech-page .site-footer__social-label {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #67e8f9;
+}
+
+.home-tech-page .site-footer__nav-list a,
+.home-tech-page .site-footer__privacy-link {
+  color: #9fb1c6;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.86rem;
+  transition: color 0.16s ease;
+}
+
+.home-tech-page .site-footer__nav-list a:hover,
+.home-tech-page .site-footer__privacy-link:hover {
+  color: #ffffff;
+}
+
+.home-tech-page .site-footer__social-icon,
+.home-tech-page .site-footer__social-icon--youtube,
+.home-tech-page .site-footer__social-icon--email,
+.home-tech-page .site-footer__social-icon--whatsapp,
+.home-tech-page .site-footer__social-icon--location,
+.home-tech-page .site-footer__social-icon--facebook,
+.home-tech-page .site-footer__social-icon--instagram,
+.home-tech-page .site-footer__social-icon--twitter {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid #23425c;
+  border-radius: 4px;
+  background-color: #0d1c2e;
+  background-image: none;
+  color: #9fdff0;
+  box-shadow: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.home-tech-page .site-footer__social-icon:hover {
+  background-color: #22d3ee;
+  border-color: #22d3ee;
+  color: #04121c;
+  transform: none;
+  box-shadow: none;
+}
+
+.home-tech-page .site-footer__divider {
+  background: #1b2c43;
+}
+
+.home-tech-page .site-footer__copyright,
+.home-tech-page .site-footer__stat-label {
+  color: #7f93aa;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.05em;
+}
+
+.home-tech-page .site-footer__copyright span,
+.home-tech-page .site-footer__stat-value {
+  color: #cfe0f0;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 500;
+}
+
+/* Chat launcher — flat chip instead of the round blue orb */
+.home-tech-page .chatbot-fab {
+  border: 1px solid #22d3ee;
+  border-radius: 4px;
+  background: #0a1524;
+  color: #67e8f9;
+  box-shadow: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.home-tech-page .chatbot-fab::after {
+  display: none;
+}
+
+.home-tech-page .chatbot-fab:hover,
+.home-tech-page .chatbot-fab--open {
+  background: #22d3ee;
+  border-color: #22d3ee;
+  color: #04121c;
+  transform: none;
+  box-shadow: none;
+}
+
+.home-tech-page .chatbot-fab:active {
+  transform: none;
+}
+
+.home-tech-page .chatbot-panel {
+  border: 1px solid #1d3a53;
+  border-radius: 6px;
+  box-shadow: none;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+}
+
+.home-tech-page .chatbot-header {
+  background: #0a1524;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+}
+
+@media (max-width: 900px) {
+  .home-tech-page .public-layout .header .header-content {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .home-tech-page .public-layout .header .school-branding {
+    flex: 1 1 100%;
+  }
+
+  .home-tech-page .public-layout .header .navigation {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .home-tech-page .public-layout .header .navigation .nav-container {
+    width: 100%;
+  }
+
+  .home-tech-page .public-layout .header .navigation .nav-links {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+    gap: 0.3rem;
+  }
+
+  .home-tech-page .public-layout .header .navigation .nav-links > li {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    align-self: stretch;
+  }
+
+  .home-tech-page .public-layout .header .navigation .nav-links > li.nav-pill-slot--home {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .home-tech-page .public-layout .header .navigation .nav-pill,
+  .home-tech-page .public-layout .header .navigation button.nav-pill {
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    padding: 0.35rem 0.3rem;
+    font-size: 0.74rem;
+    gap: 0.3rem;
+  }
+
+  .home-tech-page .public-layout .header .navigation .nav-pill-slot--home .nav-pill-home {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .home-tech-page .public-layout .header .navigation .nav-category-chevron {
+    display: none;
+  }
+
+  .home-tech-page .public-layout .header .nav-links .nav-category-dropdown {
+    left: 0;
+    transform: none;
+    min-width: min(260px, 88vw);
+  }
+}
+
+@media (max-width: 600px) {
+  .home-tech-page .public-layout .header .header-content {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .home-tech-page .public-layout .header .school-info h1 {
+    font-size: 0.8rem;
+  }
+
+  .home-tech-page .public-layout .header .school-info__motto .tagline {
+    font-size: 0.54rem;
+  }
+
+  .home-tech-page .public-layout .header .school-crest {
+    width: 38px;
+    height: 38px;
+    padding: 2px;
+  }
+
+  .home-tech-page .public-layout .header .header-tropical-frame__img,
+  .home-tech-page .public-layout .header .school-info__visual-row .header-tropical-frame__img--logo {
+    height: 32px;
+  }
+
+  .home-tech-page .public-layout .header .navigation .nav-links > li,
+  .home-tech-page .public-layout .header .navigation .nav-links > li.nav-pill-slot--home {
+    height: 58px;
+    min-height: 58px;
+  }
+
+  .home-tech-page .public-layout .header .navigation .nav-pill,
+  .home-tech-page .public-layout .header .navigation button.nav-pill {
+    flex-direction: column;
+    height: 100%;
+    min-height: 58px;
+    gap: 0.16rem;
+    padding: 0.35rem 0.2rem;
+    font-size: clamp(0.58rem, 2.55vw, 0.66rem);
+  }
+
+  .home-tech-page .public-layout .header .navigation .nav-pill-slot--home .nav-pill-home {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .home-tech-page .public-layout .header .navigation .nav-pill .nav-link-text {
+    white-space: nowrap;
+    text-align: center;
+  }
+}
+
+/* ============================================================================
+   13. REDUCED MOTION
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .homepage.homepage *,
+  .homepage.homepage *::before,
+  .homepage.homepage *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .homepage .scrolling-text-wrapper {
+    animation: none;
+  }
+}

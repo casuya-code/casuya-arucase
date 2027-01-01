@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
 import '../../styles/adminTheme.css';
 import '../../styles/tables-sharp.css';
+import '../../styles/admin-tech.css';
 import { loadFontAwesome } from '../../utils/loadFontAwesome';
 import './AdminLayout.css';
 

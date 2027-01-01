@@ -560,7 +560,37 @@ const {
   getPublicSiteUrl,
 } = require('../utils/chatFallback');
 const { toPlainTextReply } = require('../utils/plainTextReply');
+const { isPreFormOneFeeQuestion } = require('../utils/preFormOnePolicy');
 const { logUserCommandSafe } = require('../utils/userCommands');
+
+const chatReplyCache = new Map();
+const CHAT_REPLY_CACHE_TTL_MS = 10 * 60 * 1000;
+const CHAT_REPLY_CACHE_MAX = 200;
+
+function getCachedChatReply(userMessage) {
+  const key = userMessage.toLowerCase().replace(/\s+/g, ' ').trim();
+  const hit = chatReplyCache.get(key);
+  if (!hit) return null;
+  if (hit.expiresAt <= Date.now()) {
+    chatReplyCache.delete(key);
+    return null;
+  }
+  return hit.reply;
+}
+
+function setCachedChatReply(userMessage, reply) {
+  if (!reply) return;
+  const now = Date.now();
+  for (const [k, v] of chatReplyCache) {
+    if (v.expiresAt <= now) chatReplyCache.delete(k);
+  }
+  if (chatReplyCache.size >= CHAT_REPLY_CACHE_MAX) {
+    const oldest = chatReplyCache.keys().next().value;
+    if (oldest !== undefined) chatReplyCache.delete(oldest);
+  }
+  const key = userMessage.toLowerCase().replace(/\s+/g, ' ').trim();
+  chatReplyCache.set(key, { reply, expiresAt: now + CHAT_REPLY_CACHE_TTL_MS });
+}
 
 router.post('/chat', async (req, res) => {
   try {
@@ -575,8 +605,11 @@ router.post('/chat', async (req, res) => {
 
     const pagePath =
       typeof req.body?.pagePath === 'string' ? req.body.pagePath.trim().slice(0, 500) : null;
+    const history = Array.isArray(req.body?.history) ? req.body.history : [];
+    const cacheable = history.length === 0;
 
-    const sendReply = (reply) => {
+    const sendReply = (reply, { skipCache = false } = {}) => {
+      if (cacheable && !skipCache) setCachedChatReply(userMessage, reply);
       logUserCommandSafe(query, {
         message: userMessage,
         aiReply: reply,
@@ -585,6 +618,19 @@ router.post('/chat', async (req, res) => {
       });
       return res.json({ reply });
     };
+
+    if (cacheable) {
+      const cachedReply = getCachedChatReply(userMessage);
+      if (cachedReply) {
+        logUserCommandSafe(query, {
+          message: userMessage,
+          aiReply: cachedReply,
+          source: 'public_chatbot',
+          pagePath: pagePath || null,
+        });
+        return res.json({ reply: cachedReply });
+      }
+    }
 
     // Small talk and thanks should feel instant, not like a database lookup.
     const instantReply = buildInstantChatReply(userMessage);
@@ -600,7 +646,7 @@ router.post('/chat', async (req, res) => {
       return sendReply(toPlainTextReply(buildTodayDateReply(userMessage)));
     }
 
-    const { buildPublicChatContext } = require('../utils/publicChatContext');
+    const { buildPublicChatContext, buildCompactPublicChatContext } = require('../utils/publicChatContext');
     const { ensureAiMattersTable } = require('../utils/aiMattersDocuments');
 
     await ensureAiMattersTable(query);
@@ -613,7 +659,16 @@ router.post('/chat', async (req, res) => {
     }
 
     const knowledgeBase = await buildPublicChatContext(query, { nectaSummary });
+    // The model gets only the sections relevant to this question: keeps prompts
+    // small enough for the provider's tokens-per-minute limit and avoids the
+    // answer being cut off from the fee/opening/admissions data it needs.
+    const modelKnowledge = (await buildCompactPublicChatContext(query, userMessage, { nectaSummary })) || knowledgeBase;
     const siteUrl = getPublicSiteUrl();
+
+    // Keep the official Pre-Form One fee and joining-form guidance exact.
+    if (isPreFormOneFeeQuestion(userMessage)) {
+      return sendReply(toPlainTextReply(buildChatFallbackReply(userMessage, knowledgeBase)));
+    }
 
     // If the model is not configured, the rule-based helper still answers the
     // common questions properly instead of showing a dead end.
@@ -644,29 +699,36 @@ HOW TO WRITE
 
 ACCURACY AND SAFETY
 - Use ONLY facts in the knowledge base. Never invent fees, dates, phone numbers, emails, names or promises.
-- For fees, malipo, TZS, payment methods or deadlines: give the exact amounts and account details from the knowledge base. If a specific class or term is not listed, say what is listed and point to the school-fee page.
-- For admissions, udahili, Form One, Pre-Form One, nafasi or tarehe: use the admissions section and current announcements. Explain that places and dates depend on the published notice; never guarantee admission.
+- For fees, malipo, TZS, payment methods or deadlines: ALWAYS read the "LATEST OFFICIAL FEES ANNOUNCEMENTS" section first. It already falls back to the most recent available term/year when a new academic year has not been published yet. Those notices override older public pages, documents or website announcements. Give the exact amounts, half-payment option, construction contribution and account numbers from the latest notice for the class the visitor asks about (Form One–Six). For Pre-Form One, the fee is TZS 350,000 and the applicant will receive the joining procedure/steps on the joining form (fomu ya kujiunga); point to ${siteUrl}/admissions for admissions details. Never quote 1,800,000 or 250,000 for Pre-Form One. If they did not say the class, give one or two examples and ask which class, or give the most relevant class. When you include a website, email address or link, write it as plain text so the chat UI can make it clickable.
+- For opening date, reporting date, "shule inafungua lini", "tarehe ya kufungua" or term start: use ONLY the "CURRENT OPENING / REPORTING DATE" section. It is computed from the latest official Fees notices, not from old announcements or CMS pages. Give the date once in the visitor's language (use the Kiswahili line for Kiswahili, the English line for English — never repeat both). If Status is passed or not published, do not present the old date as upcoming — say a newer date has not been published and point to /announcements or the office.
+- For admissions, udahili, Form One, Pre-Form One, nafasi or tarehe: use the admissions section, the current opening date section and the latest fees notices. Explain that places and dates depend on the published notice; never guarantee admission. For Pre-Form One, prefer the current opening date over old intake months on the website.
+- For "who is ..." questions, check BOTH the teacher records and the "Leadership / administrators" section first. If the person is in Leadership / administrators, give their recorded title and year started and summarize their listed Bio when asked for details; do not describe them as a teacher unless teacher records also list them. Never invent birth, ordination, education or appointment dates — only use dates explicitly written in the records, and if the Bio says those details are not published, tell the visitor that. If they are only a teacher, use the teacher section. If they appear in neither, say they are not listed in the published records and give the office contacts.
+- For teachers, subjects and "who is ...": use ONLY the "TEACHER / SUBJECT ASSIGNMENTS" or "SUBJECT TEACHER DIRECTORY" section for the teacher's name, subjects, levels/classes and years. Never invent a department, head-of-department title, qualification, pastoral role or biography. When a teacher's record shows multiple years, state the newest assignments and also mention the previous year's subjects/classes if they differ. When asked who teaches a subject, list every matching teacher from the section (including both ordinary and Advanced level teachers, e.g. CHEMISTRY and Advanced Chemistry), each with their classes/levels. If the record shows subjects/classes, state those naturally and connect the visitor: give ${siteUrl}/staff for the staff directory and the real office phone/email from the CONTACT & WEBSITE section if they want more details or to arrange a meeting. If the person is absent from the records, do not guess — say the office can confirm and give the real contact details.
 - For results: direct the visitor to the student-report or NECTA page; never reveal a named student's marks or private records.
 - For today's date or "leo ni tarehe gani": use ONLY the CURRENT DATE AND TIME block above.
 - If the answer is not in the knowledge base: say so plainly in one sentence and give the school's real contact details. Do not guess.
 - If the visitor asks for something only the office can decide (fee waiver, discipline, admission decision), direct them to the office with the real contact details.
 
-Knowledge base:
-${knowledgeBase || 'No published content available yet.'}`;
+Knowledge base (relevant sections for this question):
+${modelKnowledge || 'No published content available yet.'}`;
 
     let rawReply = '';
+    let usedFallback = false;
     try {
       // Shorter, slightly warmer replies: faster and less robotic than a long essay.
-      rawReply = await callMistral(systemPrompt, userMessage, 700, 0.35, req.body?.history);
+      rawReply = await callMistral(systemPrompt, userMessage, 700, 0.35, history);
     } catch (mistralErr) {
       console.error('Public chat Mistral error:', mistralErr?.message || mistralErr);
       rawReply = buildChatFallbackReply(userMessage, knowledgeBase);
+      usedFallback = true;
     }
-    const reply =
-      toPlainTextReply((rawReply || '').trim()) ||
-      buildChatFallbackReply(userMessage, knowledgeBase);
+    const cleanedReply = toPlainTextReply((rawReply || '').trim());
+    if (!cleanedReply) usedFallback = true;
+    const reply = cleanedReply || buildChatFallbackReply(userMessage, knowledgeBase);
 
-    return sendReply(reply);
+    // Do not cache error-fallback answers: once the AI provider recovers the
+    // same question should get a real model answer instead of the fallback.
+    return sendReply(reply, { skipCache: usedFallback });
   } catch (error) {
     console.error('Public chat error:', error);
     const userMessage = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 2000) : '';

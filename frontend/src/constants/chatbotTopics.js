@@ -12,6 +12,11 @@ export const CHATBOT_TOPICS = [
     prompt: 'Programu ya Pre-Form One inaanza lini, na mahitaji yake ni yapi?',
   },
   {
+    id: 'opening',
+    label: 'Kufungua / Opening',
+    prompt: 'Shule inafungua lini, na ni tarehe gani ya kuripoti?',
+  },
+  {
     id: 'results',
     label: 'Matokeo / Results',
     prompt: 'Ninaweza kuangalia matokeo ya mwanafunzi vipi?',
