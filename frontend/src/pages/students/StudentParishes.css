@@ -1,27 +1,24 @@
-/* Student Parishes Landing Page — responsive grid using full content width */
-.parish-page-container {
-  background: transparent;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0;
-}
+/* Student Parishes Landing Page — flat tech grid using the full content width.
+   Class names intentionally avoid the generic *-card / *-card-body hooks in
+   admin-tech.css so no global card rules fight this page's layout. */
 
-.parish-card {
+.parish-landing {
   width: 100%;
   max-width: none;
   margin: 0;
+  padding: 0;
+  background: transparent;
+  box-sizing: border-box;
 }
 
-.parish-card-header {
-  display: none;
-}
-
-.parish-card-body {
+.parish-landing-inner {
+  width: 100%;
+  max-width: none;
+  margin: 0;
   padding: 0;
 }
 
-/* Form class cards — spacious grid that fills the available width */
-.parish-grid {
+.parish-forms-grid {
   display: grid;
   width: 100%;
   box-sizing: border-box;
@@ -30,76 +27,94 @@
 }
 
 @media (max-width: 900px) {
-  .parish-grid {
+  .parish-forms-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 560px) {
-  .parish-grid {
+  .parish-forms-grid {
     grid-template-columns: 1fr;
   }
 }
 
-/* Form Card */
-.parish-form-card {
+.parish-form-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.4rem;
   width: 100%;
-  text-decoration: none;
-  background: #ffffff;
-  border: 1px solid #d5dfea;
-  border-radius: 6px;
+  min-height: clamp(132px, 15vw, 200px);
+  box-sizing: border-box;
   padding: clamp(1.25rem, 2.6vw, 2.25rem) clamp(1rem, 2vw, 1.75rem);
   text-align: center;
-  color: #0a1524;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  text-decoration: none;
+  background: var(--at-surface, #ffffff);
+  border: 1px solid var(--at-line, #dbe3ec);
+  border-radius: 6px;
   box-shadow: none;
-  min-height: clamp(112px, 13vw, 168px);
-  box-sizing: border-box;
+  color: var(--at-ink, #0a1524);
   cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
 
-.parish-form-card:hover {
-  background: #f0f9ff;
-  border-color: #22d3ee;
+.parish-form-tile:hover {
+  background: var(--at-cyan-soft, #e6f6fa);
+  border-color: var(--at-cyan-deep, #0e7490);
+  color: var(--at-cyan-ink, #083344);
+  transform: none;
   box-shadow: none;
 }
 
-.parish-form-card:active {
-  background: #e0f2fe;
+.parish-form-tile:active {
+  background: var(--at-cyan-line, #b6e3ee);
 }
 
-.parish-form-card:focus-visible {
-  outline: 2px solid #0891b2;
+.parish-form-tile:focus-visible {
+  outline: 2px solid var(--at-cyan-deep, #0e7490);
   outline-offset: 2px;
 }
 
-/* Card Content */
-.parish-form-number {
-  font-size: clamp(1.15rem, 2.2vw, 1.7rem);
-  font-weight: 800;
-  margin-bottom: clamp(0.35rem, 0.8vw, 0.55rem);
+.parish-form-name {
+  display: block;
+  margin: 0;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: clamp(1.2rem, 2.2vw, 1.75rem);
+  font-weight: 700;
   line-height: 1.2;
-  color: #0a1524;
   letter-spacing: -0.01em;
+  color: var(--at-ink, #0a1524);
 }
 
-.parish-form-label {
-  font-size: clamp(0.78rem, 1.2vw, 0.95rem);
+.parish-form-tile:hover .parish-form-name {
+  color: var(--at-cyan-ink, #083344);
+}
+
+.parish-form-caption {
+  display: block;
+  margin: 0;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(0.64rem, 0.95vw, 0.76rem);
   font-weight: 500;
-  line-height: 1.35;
-  color: #5b6b7f;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--at-muted, #5d6f84);
+  overflow-wrap: anywhere;
 }
 
-/* Form type color coding */
-.parish-form-card[data-form="FORM I"] .parish-form-number { color: #3b82f6; }
-.parish-form-card[data-form="FORM II"] .parish-form-number { color: #10b981; }
-.parish-form-card[data-form="FORM III"] .parish-form-number { color: #ef4444; }
-.parish-form-card[data-form="FORM IV"] .parish-form-number { color: #8b5cf6; }
-.parish-form-card[data-form="FORM V"] .parish-form-number { color: #f59e0b; }
-.parish-form-card[data-form="FORM VI"] .parish-form-number { color: #ec4899; }
+.parish-form-tile:hover .parish-form-caption {
+  color: var(--at-cyan-deep, #0e7490);
+}
+
+.admin-layout .admin-main-content .parish-selection-empty {
+  background: var(--at-surface, #ffffff) !important;
+  border: 1px solid var(--at-line, #dbe3ec) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  color: var(--at-muted, #5d6f84) !important;
+  padding: 1.25rem;
+}

@@ -35,30 +35,28 @@ const StudentParishes = () => {
 
   return (
     <AdminLayout>
-      <div className="parish-page-container">
-        <div className="parish-card">
-          <div className="parish-card-body">
-            {visibleForms.length === 0 ? (
-              <p className="parish-selection-empty">
-                You do not have access to any classes for parishes. Contact an administrator.
-              </p>
-            ) : (
-              <div className="parish-grid">
-                {visibleForms.map((form) => (
-                  <Link
-                    key={form.id}
-                    to={form.path}
-                    className="parish-form-card"
-                    data-form={form.id}
-                    aria-label={`${form.id} Student Parishes`}
-                  >
-                    <div className="parish-form-number">{form.id}</div>
-                    <div className="parish-form-label">Student Parishes</div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
+      <div className="parish-landing">
+        <div className="parish-landing-inner">
+          {visibleForms.length === 0 ? (
+            <p className="parish-selection-empty">
+              You do not have access to any classes for parishes. Contact an administrator.
+            </p>
+          ) : (
+            <div className="parish-forms-grid">
+              {visibleForms.map((form) => (
+                <Link
+                  key={form.id}
+                  to={form.path}
+                  className="parish-form-tile"
+                  data-form={form.id}
+                  aria-label={`${form.id} Student Parishes`}
+                >
+                  <span className="parish-form-name">{form.id}</span>
+                  <span className="parish-form-caption">Student Parishes</span>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </AdminLayout>
