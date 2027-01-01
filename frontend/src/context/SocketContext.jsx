@@ -18,9 +18,14 @@ export const SocketProvider = ({ children }) => {
   const auth = useAuth();
 
   const user = auth?.user;
+  // Reconnect only when the signed-in identity actually changes. Depending on
+  // the `user` object reference tore the socket down on every /auth/me refresh.
+  const userKey = user
+    ? `${user.user_id ?? user.id ?? user.username ?? ''}|${user.role ?? ''}`
+    : '';
 
   useEffect(() => {
-    if (!auth?.isAuthenticated?.()) {
+    if (!userKey) {
       setSocket((current) => {
         current?.close();
         return null;
@@ -48,7 +53,8 @@ export const SocketProvider = ({ children }) => {
         transports: ['polling', 'websocket'],
         reconnection: true,
         reconnectionDelay: 1000,
-        reconnectionAttempts: 3,
+        reconnectionDelayMax: 10000,
+        reconnectionAttempts: Infinity,
         withCredentials: true,
         ...(token ? { auth: { token } } : {}),
       });
@@ -82,7 +88,7 @@ export const SocketProvider = ({ children }) => {
       cancelled = true;
       newSocket?.close();
     };
-  }, [user]);
+  }, [userKey]);
 
   const value = {
     socket,

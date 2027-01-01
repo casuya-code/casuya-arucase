@@ -19,9 +19,10 @@ export const studentsAPI = {
   // Form V/VI promotion (term rollover & Form V → Form VI)
   getFormVVIPromotionPreview: (params) => {
     const queryString = new URLSearchParams(params).toString();
-    return api.get(`/students/form-vvi/promotion/preview?${queryString}`);
+    return api.get(`/students/form-vvi/promotion/preview?${queryString}`, { timeout: 120000 });
   },
-  executeFormVVIPromotion: (data) => api.post('/students/form-vvi/promotion/execute', data),
+  executeFormVVIPromotion: (data) =>
+    api.post('/students/form-vvi/promotion/execute', data, { timeout: 180000 }),
 
   // Create student
   createStudent: (data) => api.post('/students', data),

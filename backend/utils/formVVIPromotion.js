@@ -76,16 +76,15 @@ async function fetchSourceStudents(queryFn, from, termValues) {
   return result.rows;
 }
 
-async function destinationExists(queryFn, to, admNo, termValues) {
-  const placeholders = termValues.map((_, i) => `$${5 + i}`).join(', ');
-  const params = [to.level, to.stream, to.year, admNo, ...termValues];
+async function fetchDestinationAdmNos(queryFn, to, termValues) {
+  const placeholders = termValues.map((_, i) => `$${4 + i}`).join(', ');
+  const params = [to.level, to.stream, to.year, ...termValues];
   const result = await queryFn(
-    `SELECT 1 FROM students
-     WHERE level = $1 AND stream = $2 AND year = $3 AND adm_no = $4 AND term IN (${placeholders})
-     LIMIT 1`,
+    `SELECT DISTINCT adm_no FROM students
+     WHERE level = $1 AND stream = $2 AND year = $3 AND term IN (${placeholders})`,
     params
   );
-  return result.rows.length > 0;
+  return new Set(result.rows.map((row) => row.adm_no));
 }
 
 async function copyClassSubjectsAndTeachers(queryFn, from, to) {
@@ -162,15 +161,12 @@ async function buildPreview(query, params) {
 
   const students = await fetchSourceStudents(query, targets.from, fromTermValues);
   const session = await getExistingSession(query, mode, targets.from);
+  const existingAtDestination = await fetchDestinationAdmNos(query, targets.to, toTermValues);
 
-  const preview = [];
-  for (const s of students) {
-    const exists = await destinationExists(query, targets.to, s.adm_no, toTermValues);
-    preview.push({
-      ...s,
-      already_at_destination: exists,
-    });
-  }
+  const preview = students.map((s) => ({
+    ...s,
+    already_at_destination: existingAtDestination.has(s.adm_no),
+  }));
 
   const toPromote = preview.filter((s) => !s.already_at_destination);
 
@@ -208,101 +204,129 @@ async function executePromotion(query, withTransaction, params, username) {
   const fromTermValues = getTermMatchValues(targets.from.term);
   const toTermValues = getTermMatchValues(targets.to.term);
   const excluded = new Set((excluded_adm_nos || []).map(String));
+  const promotedBy = username || 'system';
 
   let promotedCount = 0;
   let skippedCount = 0;
   let excludedCount = 0;
+  let totalStudents = 0;
 
   await withTransaction(async (client) => {
     const q = (text, params) => client.query(text, params);
-    const students = await fetchSourceStudents(q, targets.from, fromTermValues);
-    await copyClassSubjectsAndTeachers(q, targets.from, targets.to);
+    const lockKey = `form-vvi-promotion:${mode}:${targets.from.level}:${targets.from.stream}:${targets.from.year}:${targets.from.term}`;
+    await q('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey]);
 
+    const existingInTx = await getExistingSession(q, mode, targets.from);
+    if (existingInTx) {
+      const err = new Error('This promotion has already been run for this class and term');
+      err.status = 400;
+      throw err;
+    }
+
+    const students = await fetchSourceStudents(q, targets.from, fromTermValues);
+    totalStudents = students.length;
+
+    // Same admission number can appear more than once through legacy term labels.
+    const byAdm = new Map();
     for (const student of students) {
+      byAdm.set(String(student.adm_no), student);
+    }
+    const uniqueStudents = Array.from(byAdm.values());
+
+    const existingAtDestination = await fetchDestinationAdmNos(q, targets.to, toTermValues);
+    const toInsert = [];
+    for (const student of uniqueStudents) {
       if (excluded.has(String(student.adm_no))) {
         excludedCount += 1;
         continue;
       }
-
-      const exists = await destinationExists(q, targets.to, student.adm_no, toTermValues);
-      if (exists) {
+      if (existingAtDestination.has(student.adm_no)) {
         skippedCount += 1;
         continue;
       }
-
-      const com =
-        student.com ||
-        (targets.to.level === 'FORM V' || targets.to.level === 'FORM VI'
-          ? targets.to.stream
-          : null);
-
-      await client.query(
-        `INSERT INTO students (adm_no, first_name, middle_name, surname, sex, level, stream, year, term, com, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         ON CONFLICT (adm_no, level, stream, year, term)
-         DO UPDATE SET
-           first_name = EXCLUDED.first_name,
-           middle_name = EXCLUDED.middle_name,
-           surname = EXCLUDED.surname,
-           sex = EXCLUDED.sex,
-           com = COALESCE(EXCLUDED.com, students.com),
-           status = EXCLUDED.status`,
-        [
-          student.adm_no,
-          student.first_name,
-          student.middle_name || null,
-          student.surname,
-          student.sex,
-          targets.to.level,
-          targets.to.stream,
-          targets.to.year,
-          targets.to.term,
-          com,
-          'ACTIVE',
-        ]
-      );
-
-      // Mark the source (old) student row as PROMOTED so reports exclude it.
-      // Match legacy term labels (Term I / Term 1) as well as normalized labels.
-      await client.query(
-        `UPDATE students SET status = 'PROMOTED'
-         WHERE adm_no = $1 AND level = $2 AND stream = $3 AND year = $4
-           AND term = ANY($5::text[])`,
-        [
-          student.adm_no,
-          targets.from.level,
-          targets.from.stream,
-          targets.from.year,
-          fromTermValues,
-        ]
-      );
-
-      await client.query(
-        `INSERT INTO student_history (
-           adm_no, full_name, current_level, current_stream, current_year,
-           previous_level, previous_stream, previous_year, promoted_by, promotion_type
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-         ON CONFLICT (adm_no, current_level, current_stream, current_year) DO NOTHING`,
-        [
-          student.adm_no,
-          `${student.first_name} ${student.middle_name || ''} ${student.surname}`.trim(),
-          targets.to.level,
-          targets.to.stream,
-          targets.to.year,
-          targets.from.level,
-          targets.from.stream,
-          targets.from.year,
-          username || 'system',
-          mode,
-        ]
-      );
-
-      promotedCount += 1;
+      toInsert.push(student);
     }
 
-    if (promotedCount === 0) {
+    if (toInsert.length === 0) {
       throw validationError('No students available to promote for this class and term');
     }
+
+    await copyClassSubjectsAndTeachers(q, targets.from, targets.to);
+
+    const admNos = toInsert.map((s) => String(s.adm_no));
+    const firstNames = toInsert.map((s) => s.first_name);
+    const middleNames = toInsert.map((s) => s.middle_name || null);
+    const surnames = toInsert.map((s) => s.surname);
+    const sexes = toInsert.map((s) => s.sex);
+    const comDefault =
+      targets.to.level === 'FORM V' || targets.to.level === 'FORM VI'
+        ? targets.to.stream
+        : null;
+    const coms = toInsert.map((s) => s.com || null);
+
+    // Batch insert / upsert destination rows in one round trip.
+    await q(
+      `INSERT INTO students (adm_no, first_name, middle_name, surname, sex, level, stream, year, term, com, status)
+       SELECT t.adm_no, t.first_name, t.middle_name, t.surname, t.sex, $1, $2, $3, $4, COALESCE(t.com, $5), 'ACTIVE'
+       FROM unnest($6::text[], $7::text[], $8::text[], $9::text[], $10::text[], $11::text[])
+         AS t(adm_no, first_name, middle_name, surname, sex, com)
+       ON CONFLICT (adm_no, level, stream, year, term)
+       DO UPDATE SET
+         first_name = EXCLUDED.first_name,
+         middle_name = EXCLUDED.middle_name,
+         surname = EXCLUDED.surname,
+         sex = EXCLUDED.sex,
+         com = COALESCE(EXCLUDED.com, students.com),
+         status = EXCLUDED.status`,
+      [
+        targets.to.level,
+        targets.to.stream,
+        targets.to.year,
+        targets.to.term,
+        comDefault,
+        admNos,
+        firstNames,
+        middleNames,
+        surnames,
+        sexes,
+        coms,
+      ]
+    );
+
+    // Mark the source (old) student rows as PROMOTED so reports exclude them.
+    await q(
+      `UPDATE students SET status = 'PROMOTED'
+       WHERE adm_no = ANY($1::text[]) AND level = $2 AND stream = $3 AND year = $4
+         AND term = ANY($5::text[])`,
+      [admNos, targets.from.level, targets.from.stream, targets.from.year, fromTermValues]
+    );
+
+    const fullNames = toInsert.map(
+      (s) => `${s.first_name} ${s.middle_name || ''} ${s.surname}`.trim()
+    );
+    await q(
+      `INSERT INTO student_history (
+         adm_no, full_name, current_level, current_stream, current_year,
+         previous_level, previous_stream, previous_year, promoted_by, promotion_type
+       )
+       SELECT t.adm_no, t.full_name, $1, $2, $3, $4, $5, $6, $7, $8
+       FROM unnest($9::text[], $10::text[]) AS t(adm_no, full_name)
+       ON CONFLICT (adm_no, current_level, current_stream, current_year) DO NOTHING`,
+      [
+        targets.to.level,
+        targets.to.stream,
+        targets.to.year,
+        targets.from.level,
+        targets.from.stream,
+        targets.from.year,
+        promotedBy,
+        mode,
+        admNos,
+        fullNames,
+      ]
+    );
+
+    promotedCount = toInsert.length;
 
     await client.query(
       `INSERT INTO form_vvi_promotion_sessions (
@@ -320,11 +344,11 @@ async function executePromotion(query, withTransaction, params, username) {
         targets.to.stream,
         targets.to.year,
         targets.to.term,
-        students.length,
+        totalStudents,
         promotedCount,
         skippedCount,
         excludedCount,
-        username || 'system',
+        promotedBy,
       ]
     );
   });

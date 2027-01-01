@@ -93,11 +93,11 @@ export const adminAPI = {
   // Get promotion preview
   getPromotionPreview: (params) => {
     const queryString = new URLSearchParams(params).toString();
-    return api.get(`/admin/promotion/preview?${queryString}`);
+    return api.get(`/admin/promotion/preview?${queryString}`, { timeout: 120000 });
   },
 
-  // Execute promotion
-  executePromotion: (data) => api.post('/admin/promotion/execute', data),
+  // Execute promotion (can run for a large class; allow more than the 30s default)
+  executePromotion: (data) => api.post('/admin/promotion/execute', data, { timeout: 180000 }),
 
   // Get student promotion history
   getStudentPromotionHistory: (admNo) => api.get(`/admin/promotion/history/${admNo}`),

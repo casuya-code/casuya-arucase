@@ -2034,8 +2034,9 @@ const hasCompletedPromotion = async ({
   toLevel,
   targetStreams,
   toYear,
+  run = query,
 }) => {
-  const result = await query(
+  const result = await run(
     `SELECT 1
        FROM promotion_sessions ps
       WHERE ps.from_level = $1
@@ -2264,8 +2265,30 @@ router.post('/promotion/execute', requireModule('promotion'), async (req, res) =
     
     let promotedCount = 0;
     let failedCount = 0;
+    const selectedAdmNos = studentsToPromote.map((student) => String(student.adm_no));
+    const promotionLockKey = `promotion:${normalizedFromLevel}:${fromYearNum}:${normalizedToLevel}:${toYearNum}:${canonicalToStream}`;
     
     await withTransaction(async (client) => {
+      // Serialise concurrent attempts for the same target class. Without this a
+      // double-click starts two transactions that block each other on row locks
+      // until lock_timeout aborts one of them.
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [promotionLockKey]);
+
+      const promotedByAnotherRequest = await hasCompletedPromotion({
+        fromLevel: normalizedFromLevel,
+        sourceStreams,
+        fromYear: fromYearNum,
+        toLevel: normalizedToLevel,
+        targetStreams,
+        toYear: toYearNum,
+        run: (text, params) => client.query(text, params),
+      });
+      if (promotedByAnotherRequest) {
+        const err = new Error('Promotion already executed for this class');
+        err.status = 400;
+        throw err;
+      }
+
       // Remove stale sessions for this target (e.g. sessions that claimed a
       // promotion even though no destination rows were ever inserted).
       await client.query(
@@ -2279,93 +2302,98 @@ router.post('/promotion/execute', requireModule('promotion'), async (req, res) =
         [normalizedFromLevel, sourceStreams, fromYearNum, normalizedToLevel, targetStreams, toYearNum]
       );
 
-      // Copy each promoted student into the next class.
-      for (const student of studentsToPromote) {
-        const insertResult = await client.query(
-          `INSERT INTO students (adm_no, first_name, middle_name, surname, sex, level, stream, year, term, com, status)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-           ON CONFLICT (adm_no, level, stream, year, term) DO NOTHING`,
-          [
-            student.adm_no,
-            student.first_name,
-            student.middle_name || null,
-            student.surname,
-            student.sex,
-            normalizedToLevel,
-            canonicalToStream,
-            toYearNum,
-            student.term || 'First Term',
-            student.com || null,
-            'PENDING',
-          ]
-        );
-        promotedCount += insertResult.rowCount || 0;
-      }
-      
-      // Copy photos, parishes, and comments by adm_no so each record follows the student
-      // regardless of their position in the class list.
-      for (const student of studentsToPromote) {
-        await client.query(
-          `INSERT INTO student_photos (level, stream, year, adm_no, photo_filename, cloudinary_public_id)
-           SELECT $1, $2, $3, sp.adm_no, sp.photo_filename, sp.cloudinary_public_id
-             FROM student_photos sp
-           WHERE sp.level = $4
-             AND UPPER(TRIM(sp.stream)) = ANY($5::text[])
-             AND sp.year = $6
-             AND sp.adm_no = $7
-             ON CONFLICT (level, stream, year, adm_no) DO NOTHING`,
-          [
-            normalizedToLevel,
-            canonicalToStream,
-            toYearNum,
-            normalizedFromLevel,
-            sourceStreams,
-            fromYearNum,
-            student.adm_no,
-          ]
-        );
-        
-        await client.query(
-          `INSERT INTO student_parishes (level, stream, year, adm_no, parish_name)
-           SELECT $1, $2, $3, sp.adm_no, sp.parish_name
+      // Copy all promoted students into the next class in one set-based query.
+      // DISTINCT ON keeps the same lowest-id row per adm_no as the old loop.
+      const insertStudents = await client.query(
+        `INSERT INTO students (adm_no, first_name, middle_name, surname, sex, level, stream, year, term, com, status)
+         SELECT DISTINCT ON (s.adm_no)
+                s.adm_no, s.first_name, s.middle_name, s.surname, s.sex,
+                $1, $2, $3, COALESCE(s.term, 'First Term'), s.com, 'PENDING'
+           FROM students s
+          WHERE s.level = $4
+            AND UPPER(TRIM(s.stream)) = ANY($5::text[])
+            AND s.year = $6
+            AND s.adm_no = ANY($7::text[])
+          ORDER BY s.adm_no, s.id
+         ON CONFLICT (adm_no, level, stream, year, term) DO NOTHING`,
+        [
+          normalizedToLevel,
+          canonicalToStream,
+          toYearNum,
+          normalizedFromLevel,
+          sourceStreams,
+          fromYearNum,
+          selectedAdmNos,
+        ]
+      );
+      promotedCount = insertStudents.rowCount || 0;
+
+      // Copy photos, parishes and comments by adm_no so each record follows the
+      // student regardless of their position in the class list (set-based).
+      await client.query(
+        `INSERT INTO student_photos (level, stream, year, adm_no, photo_filename, cloudinary_public_id)
+         SELECT DISTINCT ON (sp.adm_no)
+                $1, $2, $3, sp.adm_no, sp.photo_filename, sp.cloudinary_public_id
+           FROM student_photos sp
+          WHERE sp.level = $4
+            AND UPPER(TRIM(sp.stream)) = ANY($5::text[])
+            AND sp.year = $6
+            AND sp.adm_no = ANY($7::text[])
+          ORDER BY sp.adm_no, sp.id
+         ON CONFLICT (level, stream, year, adm_no) DO NOTHING`,
+        [
+          normalizedToLevel,
+          canonicalToStream,
+          toYearNum,
+          normalizedFromLevel,
+          sourceStreams,
+          fromYearNum,
+          selectedAdmNos,
+        ]
+      );
+
+      await client.query(
+        `INSERT INTO student_parishes (level, stream, year, adm_no, parish_name)
+         SELECT DISTINCT ON (sp.adm_no)
+                $1, $2, $3, sp.adm_no, sp.parish_name
            FROM student_parishes sp
-           WHERE sp.level = $4
-             AND UPPER(TRIM(sp.stream)) = ANY($5::text[])
-             AND sp.year = $6
-             AND sp.adm_no = $7
-           ON CONFLICT DO NOTHING`,
-          [
-            normalizedToLevel,
-            canonicalToStream,
-            toYearNum,
-            normalizedFromLevel,
-            sourceStreams,
-            fromYearNum,
-            student.adm_no,
-          ]
-        );
-        
-        await client.query(
-          `INSERT INTO comments (comment_type, level, stream, year, term, adm_no, comment_text)
-           SELECT c.comment_type, $1, $2, $3, c.term, c.adm_no, c.comment_text
+          WHERE sp.level = $4
+            AND UPPER(TRIM(sp.stream)) = ANY($5::text[])
+            AND sp.year = $6
+            AND sp.adm_no = ANY($7::text[])
+          ORDER BY sp.adm_no, sp.id
+         ON CONFLICT DO NOTHING`,
+        [
+          normalizedToLevel,
+          canonicalToStream,
+          toYearNum,
+          normalizedFromLevel,
+          sourceStreams,
+          fromYearNum,
+          selectedAdmNos,
+        ]
+      );
+
+      await client.query(
+        `INSERT INTO comments (comment_type, level, stream, year, term, adm_no, comment_text)
+         SELECT c.comment_type, $1, $2, $3, c.term, c.adm_no, c.comment_text
            FROM comments c
-           WHERE c.comment_type IN ('Huduma', 'Michezo')
-             AND c.level = $4
-             AND UPPER(TRIM(c.stream)) = ANY($5::text[])
-             AND c.year = $6
-             AND c.adm_no = $7
-           ON CONFLICT DO NOTHING`,
-          [
-            normalizedToLevel,
-            canonicalToStream,
-            toYearNum,
-            normalizedFromLevel,
-            sourceStreams,
-            fromYearNum,
-            student.adm_no,
-          ]
-        );
-      }
+          WHERE c.comment_type IN ('Huduma', 'Michezo')
+            AND c.level = $4
+            AND UPPER(TRIM(c.stream)) = ANY($5::text[])
+            AND c.year = $6
+            AND c.adm_no = ANY($7::text[])
+         ON CONFLICT DO NOTHING`,
+        [
+          normalizedToLevel,
+          canonicalToStream,
+          toYearNum,
+          normalizedFromLevel,
+          sourceStreams,
+          fromYearNum,
+          selectedAdmNos,
+        ]
+      );
       
       // Copy class-level subjects and teachers, skipping any already present.
       await client.query(
@@ -2406,25 +2434,35 @@ router.post('/promotion/execute', requireModule('promotion'), async (req, res) =
         ]
       );
       
-      // Record promotion history for each promoted student.
-      for (const student of studentsToPromote) {
-        await client.query(
-          `INSERT INTO student_history (adm_no, full_name, current_level, current_stream, current_year, previous_level, previous_stream, previous_year, promoted_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-           ON CONFLICT (adm_no, current_level, current_stream, current_year) DO NOTHING`,
-          [
-            student.adm_no,
-            `${student.first_name} ${student.middle_name || ''} ${student.surname}`.trim(),
-            normalizedToLevel,
-            canonicalToStream,
-            toYearNum,
-            normalizedFromLevel,
-            canonicalPromotionStream(student.stream) || canonicalFromStream,
-            fromYearNum,
-            req.user?.username || 'system'
-          ]
-        );
-      }
+      // Record promotion history for every promoted student (set-based).
+      await client.query(
+        `INSERT INTO student_history (adm_no, full_name, current_level, current_stream, current_year, previous_level, previous_stream, previous_year, promoted_by)
+         SELECT DISTINCT ON (s.adm_no)
+                s.adm_no,
+                TRIM(CONCAT_WS(' ', s.first_name, s.middle_name, s.surname)),
+                $1, $2, $3, $4,
+                CASE WHEN UPPER(TRIM(s.stream)) = 'NA' THEN 'A' ELSE UPPER(TRIM(s.stream)) END,
+                $5, $6
+           FROM students s
+          WHERE s.level = $7
+            AND UPPER(TRIM(s.stream)) = ANY($8::text[])
+            AND s.year = $9
+            AND s.adm_no = ANY($10::text[])
+          ORDER BY s.adm_no, s.id
+         ON CONFLICT (adm_no, current_level, current_stream, current_year) DO NOTHING`,
+        [
+          normalizedToLevel,
+          canonicalToStream,
+          toYearNum,
+          normalizedFromLevel,
+          fromYearNum,
+          req.user?.username || 'system',
+          normalizedFromLevel,
+          sourceStreams,
+          fromYearNum,
+          selectedAdmNos,
+        ]
+      );
     }).catch((error) => {
       console.error('Promotion batch operation failed:', error);
       console.error('Error details:', {
